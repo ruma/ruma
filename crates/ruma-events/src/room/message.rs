@@ -935,7 +935,9 @@ fn replace_html_emoticons_with_shortcode(markdown: &str) -> Option<String> {
     use pulldown_cmark::{Event, Parser};
 
     // Avoid parsing the Markdown again for the vast majority of messages.
-    if !markdown.contains(EMOTICON_ATTRIBUTE) {
+    if !markdown.contains(EMOTICON_ATTRIBUTE)
+        || !markdown.as_bytes().windows(4).any(|w| w.eq_ignore_ascii_case(b"<img"))
+    {
         return None;
     }
 

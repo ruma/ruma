@@ -193,6 +193,10 @@ fn markdown_emoticons_plain_body() {
     assert_eq!(body, "**Hi** :wave:");
     assert_eq!(formatted.body, format!("<strong>Hi</strong> {emoticon}"));
 
+    // Mentioning the attribute without an emoticon doesn't change anything.
+    let text = "Use `data-mx-emoticon` on an *image*";
+    assert_eq!(TextMessageEventContent::markdown(text).body, text);
+
     // Other images, code and unclosed tags are kept.
     let text = format!(
         r#"<img src="mxc://example.org/image" alt="image"> `{emoticon}` *x* <img data-mx-emoticon alt=":a:""#
