@@ -187,6 +187,12 @@ fn markdown_emoticons_plain_body() {
         r#"<img data-mx-emoticon src="mxc://example.org/q" alt="&quot;q&quot;" height="32"> hi"#;
     assert_eq!(TextMessageEventContent::markdown(text).body, r#""q" hi"#);
 
+    // The function is public, for use outside of the message types.
+    let (body, formatted) =
+        ruma_events::room::message::bodies_from_markdown(&format!("**Hi** {emoticon}")).unwrap();
+    assert_eq!(body, "**Hi** :wave:");
+    assert_eq!(formatted.body, format!("<strong>Hi</strong> {emoticon}"));
+
     // Other images, code and unclosed tags are kept.
     let text = format!(
         r#"<img src="mxc://example.org/image" alt="image"> `{emoticon}` *x* <img data-mx-emoticon alt=":a:""#

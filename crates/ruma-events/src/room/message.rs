@@ -903,18 +903,23 @@ pub(crate) fn parse_markdown(text: &str) -> Option<String> {
     Some(html_body)
 }
 
-/// Returns the plain text body of a message built from the given Markdown.
+/// Creates the plain text and HTML-formatted bodies of a message from the given Markdown.
 ///
-/// The Markdown is kept as is, except for the custom emoticons in its raw HTML, which are replaced
-/// with their text (see [`emoticon_text`]).
+/// The plain text body is the Markdown. With the `html` feature, the custom emoticons
+/// (`<img data-mx-emoticon>`) in its raw HTML are replaced with their shortcode, taken from their
+/// `title` and surrounded by colons, or with their `alt` text if they don't have a `title`.
+///
+/// Returns `None` if no Markdown formatting was found.
 #[cfg(feature = "markdown")]
-pub(crate) fn plain_body_from_markdown(markdown: impl AsRef<str> + Into<String>) -> String {
+pub fn bodies_from_markdown(markdown: &str) -> Option<(String, FormattedBody)> {
+    let formatted = FormattedBody::markdown(markdown)?;
+
     #[cfg(feature = "html")]
-    if let Some(body) = replace_emoticons_with_text(markdown.as_ref()) {
-        return body;
+    if let Some(body) = replace_emoticons_with_text(markdown) {
+        return Some((body, formatted));
     }
 
-    markdown.into()
+    Some((markdown.to_owned(), formatted))
 }
 
 /// The attribute marking an `<img>` as a custom emoticon.
