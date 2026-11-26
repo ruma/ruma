@@ -185,7 +185,7 @@ fn markdown_emoticons_plain_body() {
     // Without a title, the alt text is used, with its escaped characters decoded.
     let text =
         r#"<img data-mx-emoticon src="mxc://example.org/q" alt="&quot;q&quot;" height="32"> hi"#;
-    assert_eq!(TextMessageEventContent::markdown(text).body, r#""q" hi"#);
+    assert_eq!(TextMessageEventContent::markdown(text).body, r#":"q": hi"#);
 
     // The function is public, for use outside of the message types.
     let (body, formatted) =

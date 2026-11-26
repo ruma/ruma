@@ -907,7 +907,7 @@ pub(crate) fn parse_markdown(text: &str) -> Option<String> {
 ///
 /// The plain text body is the Markdown. With the `html` feature, the custom emoticons
 /// (`<img data-mx-emoticon>`) in its raw HTML are replaced with their shortcode, taken from their
-/// `title` and surrounded by colons, or with their `alt` text if they don't have a `title`.
+/// `title`, or from their `alt` text if they don't have a `title`, and surrounded by colons.
 ///
 /// Returns `None` if no Markdown formatting was found.
 #[cfg(feature = "markdown")]
@@ -977,8 +977,8 @@ fn replace_emoticons_with_text(markdown: &str) -> Option<String> {
 
 /// The text of the given HTML tag, if it is a custom emoticon.
 ///
-/// This is its shortcode, from its `title`, surrounded by colons as it is usually typed. If it
-/// doesn't have a `title`, its `alt` text is used instead.
+/// This is its shortcode, from its `title`, or from its `alt` text if it doesn't have a `title`,
+/// surrounded by colons as it is usually typed.
 #[cfg(all(feature = "markdown", feature = "html"))]
 fn emoticon_text(tag: &str) -> Option<String> {
     // Avoid parsing the HTML of other tags.
@@ -999,12 +999,8 @@ fn emoticon_text(tag: &str) -> Option<String> {
 
     let attr = |name: &str| attrs.iter().find(|attr| &*attr.name.local == name);
 
-    if let Some(title) = attr("title") {
-        // Some clients already surround the shortcode with colons.
-        return Some(format!(":{}:", title.value.trim_matches(':')));
-    }
-
-    attr("alt").map(|attr| attr.value.to_string())
+    // Some clients already surround the shortcode with colons.
+    attr("title").or_else(|| attr("alt")).map(|attr| format!(":{}:", attr.value.trim_matches(':')))
 }
 
 /// Whether the given tag is a block HTML element.
