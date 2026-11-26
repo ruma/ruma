@@ -941,38 +941,54 @@ fn replace_html_emoticons_with_shortcode(markdown: &str) -> Option<String> {
         return None;
     }
 
-    let mut body = String::new();
-    let mut copied_until = 0;
+    // Only look at raw HTML, so elements in Markdown code stay untouched. A marker is added before
+    // each `<` and after each `>`, to find where the elements found by the HTML parser are in the
+    // Markdown.
+    let mut html = String::new();
+    let mut offsets = Vec::new();
+    let mut push_marker = |html: &mut String, offset| {
+        html.push_str(&format!("{MARKER_START}{}{MARKER_END}", offsets.len()));
+        offsets.push(offset);
+    };
 
     for (event, range) in Parser::new_ext(markdown, MARKDOWN_OPTIONS).into_offset_iter() {
-        // Only look at raw HTML, so elements in code stay untouched.
         if !matches!(event, Event::Html(_) | Event::InlineHtml(_)) {
             continue;
         }
 
-        let mut position = range.start;
-
-        while let Some(element_start) =
-            markdown[position..range.end].find("<img").map(|i| position + i)
-        {
-            let Some(element_end) =
-                markdown[element_start..range.end].find('>').map(|i| element_start + i + 1)
-            else {
-                break;
-            };
-
-            if let Some(shortcode) =
-                parse_html_emoticon_shortcode(&markdown[element_start..element_end])
-            {
-                body.push_str(&markdown[copied_until..element_start]);
-                body.push(':');
-                body.push_str(&shortcode);
-                body.push(':');
-                copied_until = element_end;
+        for (i, c) in markdown[range.clone()].char_indices() {
+            if c == '<' {
+                push_marker(&mut html, range.start + i);
             }
-
-            position = element_end;
+            html.push(c);
+            if c == '>' {
+                push_marker(&mut html, range.start + i + 1);
+            }
         }
+    }
+
+    let mut ranges = Vec::new();
+    find_html_emoticons(ruma_html::Html::parse(&html).children(), &offsets, &mut ranges);
+    ranges.sort_by_key(|range| range.start);
+
+    let mut body = String::new();
+    let mut copied_until = 0;
+
+    for range in ranges {
+        if range.start < copied_until || range.start >= range.end {
+            continue;
+        }
+
+        // Make sure that the markers matched the element.
+        let Some(shortcode) = parse_html_emoticon_shortcode(&markdown[range.clone()]) else {
+            continue;
+        };
+
+        body.push_str(&markdown[copied_until..range.start]);
+        body.push(':');
+        body.push_str(&shortcode);
+        body.push(':');
+        copied_until = range.end;
     }
 
     if copied_until == 0 {
@@ -981,6 +997,53 @@ fn replace_html_emoticons_with_shortcode(markdown: &str) -> Option<String> {
 
     body.push_str(&markdown[copied_until..]);
     Some(body)
+}
+
+/// The start of a marker of an offset in the Markdown, in the HTML given to the parser.
+#[cfg(all(feature = "markdown", feature = "html"))]
+const MARKER_START: char = '\u{E000}';
+
+/// The end of a marker of an offset in the Markdown, in the HTML given to the parser.
+#[cfg(all(feature = "markdown", feature = "html"))]
+const MARKER_END: char = '\u{E001}';
+
+/// Collects the ranges in the Markdown of the `<img>` elements among the given nodes and their
+/// descendants, except in code.
+///
+/// The ranges are found with the markers in the text around the elements, with their offset in
+/// `offsets`.
+#[cfg(all(feature = "markdown", feature = "html"))]
+fn find_html_emoticons(
+    nodes: impl Iterator<Item = ruma_html::NodeRef>,
+    offsets: &[usize],
+    ranges: &mut Vec<std::ops::Range<usize>>,
+) {
+    let offset = |marker: &str| offsets.get(marker.parse::<usize>().ok()?).copied();
+
+    for node in nodes {
+        let Some(element) = node.as_element() else {
+            continue;
+        };
+
+        match &*element.name.local {
+            "code" | "pre" => {}
+            "img" => {
+                let start = node.prev_sibling().and_then(|node| {
+                    let text = node.as_text()?.borrow();
+                    offset(text.strip_suffix(MARKER_END)?.rsplit_once(MARKER_START)?.1)
+                });
+                let end = node.next_sibling().and_then(|node| {
+                    let text = node.as_text()?.borrow();
+                    offset(text.strip_prefix(MARKER_START)?.split_once(MARKER_END)?.0)
+                });
+
+                if let (Some(start), Some(end)) = (start, end) {
+                    ranges.push(start..end);
+                }
+            }
+            _ => find_html_emoticons(node.children(), offsets, ranges),
+        }
+    }
 }
 
 /// The shortcode of the given HTML element, if it is a custom emoticon, without surrounding colons.
@@ -995,6 +1058,11 @@ fn parse_html_emoticon_shortcode(element: &str) -> Option<String> {
 
     let html = ruma_html::Html::parse(element);
     let node = html.first_child()?;
+
+    if node.next_sibling().is_some() {
+        return None;
+    }
+
     let element = node.as_element()?;
     let attrs = element.attrs.borrow();
 

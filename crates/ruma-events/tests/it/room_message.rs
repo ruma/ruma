@@ -193,6 +193,18 @@ fn markdown_emoticons_plain_body() {
     assert_eq!(body, "**Hi** :wave:");
     assert_eq!(formatted.body, format!("<strong>Hi</strong> {emoticon}"));
 
+    // The HTML is parsed, so `>` in attributes and uppercase tags are supported.
+    let text = r#"<IMG data-mx-emoticon src="mxc://example.org/gt" alt="a>b" title="gt"> hi"#;
+    assert_eq!(TextMessageEventContent::markdown(text).body, ":gt: hi");
+
+    // Emoticons in HTML blocks are replaced too.
+    let text = format!("<div>\n<b>Hi</b> {emoticon}\n</div>");
+    assert_eq!(TextMessageEventContent::markdown(text).body, "<div>\n<b>Hi</b> :wave:\n</div>");
+
+    // Emoticons in HTML code and comments are kept.
+    let text = format!("<code>{emoticon}</code> <pre>{emoticon}</pre> <!-- {emoticon} --> *x*");
+    assert_eq!(TextMessageEventContent::markdown(text.clone()).body, text);
+
     // Mentioning the attribute without an emoticon doesn't change anything.
     let text = "Use `data-mx-emoticon` on an *image*";
     assert_eq!(TextMessageEventContent::markdown(text).body, text);
