@@ -906,8 +906,8 @@ pub(crate) fn parse_markdown(text: &str) -> Option<String> {
 /// Creates the plain text and HTML-formatted bodies of a message from the given Markdown.
 ///
 /// The plain text body is the Markdown. With the `html` feature, the custom emoticons
-/// (`<img data-mx-emoticon>`) in its raw HTML are replaced with their shortcode, taken from their
-/// `title`, or from their `alt` text if they don't have a `title`, and surrounded by colons.
+/// (`<img data-mx-emoticon>`) in its raw HTML are replaced with their shortcode, surrounded by
+/// colons.
 ///
 /// Returns `None` if no Markdown formatting was found.
 #[cfg(feature = "markdown")]
@@ -915,7 +915,7 @@ pub fn bodies_from_markdown(markdown: &str) -> Option<(String, FormattedBody)> {
     let formatted = FormattedBody::markdown(markdown)?;
 
     #[cfg(feature = "html")]
-    if let Some(body) = replace_emoticons_with_text(markdown) {
+    if let Some(body) = replace_html_emoticons_with_shortcode(markdown) {
         return Some((body, formatted));
     }
 
@@ -927,11 +927,11 @@ pub fn bodies_from_markdown(markdown: &str) -> Option<(String, FormattedBody)> {
 const EMOTICON_ATTRIBUTE: &str = "data-mx-emoticon";
 
 /// Replaces the custom emoticons (`<img data-mx-emoticon>`) in the raw HTML of the given Markdown
-/// with their text (see [`emoticon_text`]).
+/// with their shortcode, surrounded by colons.
 ///
 /// Returns `None` if no emoticon was replaced.
 #[cfg(all(feature = "markdown", feature = "html"))]
-fn replace_emoticons_with_text(markdown: &str) -> Option<String> {
+fn replace_html_emoticons_with_shortcode(markdown: &str) -> Option<String> {
     use pulldown_cmark::{Event, Parser};
 
     // Avoid parsing the Markdown again for the vast majority of messages.
@@ -943,27 +943,33 @@ fn replace_emoticons_with_text(markdown: &str) -> Option<String> {
     let mut copied_until = 0;
 
     for (event, range) in Parser::new_ext(markdown, MARKDOWN_OPTIONS).into_offset_iter() {
-        // Only look at raw HTML, so tags in code stay untouched.
+        // Only look at raw HTML, so elements in code stay untouched.
         if !matches!(event, Event::Html(_) | Event::InlineHtml(_)) {
             continue;
         }
 
         let mut position = range.start;
 
-        while let Some(tag_start) = markdown[position..range.end].find("<img").map(|i| position + i)
+        while let Some(element_start) =
+            markdown[position..range.end].find("<img").map(|i| position + i)
         {
-            let Some(tag_end) = markdown[tag_start..range.end].find('>').map(|i| tag_start + i + 1)
+            let Some(element_end) =
+                markdown[element_start..range.end].find('>').map(|i| element_start + i + 1)
             else {
                 break;
             };
 
-            if let Some(text) = emoticon_text(&markdown[tag_start..tag_end]) {
-                body.push_str(&markdown[copied_until..tag_start]);
-                body.push_str(&text);
-                copied_until = tag_end;
+            if let Some(shortcode) =
+                parse_html_emoticon_shortcode(&markdown[element_start..element_end])
+            {
+                body.push_str(&markdown[copied_until..element_start]);
+                body.push(':');
+                body.push_str(&shortcode);
+                body.push(':');
+                copied_until = element_end;
             }
 
-            position = tag_end;
+            position = element_end;
         }
     }
 
@@ -975,18 +981,17 @@ fn replace_emoticons_with_text(markdown: &str) -> Option<String> {
     Some(body)
 }
 
-/// The text of the given HTML tag, if it is a custom emoticon.
+/// The shortcode of the given HTML element, if it is a custom emoticon, without surrounding colons.
 ///
-/// This is its shortcode, from its `title`, or from its `alt` text if it doesn't have a `title`,
-/// surrounded by colons as it is usually typed.
+/// The shortcode is taken from its `title`, or from its `alt` text if it doesn't have a `title`.
 #[cfg(all(feature = "markdown", feature = "html"))]
-fn emoticon_text(tag: &str) -> Option<String> {
-    // Avoid parsing the HTML of other tags.
-    if !tag.contains(EMOTICON_ATTRIBUTE) {
+fn parse_html_emoticon_shortcode(element: &str) -> Option<String> {
+    // Avoid parsing the HTML of other elements.
+    if !element.contains(EMOTICON_ATTRIBUTE) {
         return None;
     }
 
-    let html = ruma_html::Html::parse(tag);
+    let html = ruma_html::Html::parse(element);
     let node = html.first_child()?;
     let element = node.as_element()?;
     let attrs = element.attrs.borrow();
@@ -1000,7 +1005,7 @@ fn emoticon_text(tag: &str) -> Option<String> {
     let attr = |name: &str| attrs.iter().find(|attr| &*attr.name.local == name);
 
     // Some clients already surround the shortcode with colons.
-    attr("title").or_else(|| attr("alt")).map(|attr| format!(":{}:", attr.value.trim_matches(':')))
+    attr("title").or_else(|| attr("alt")).map(|attr| attr.value.trim_matches(':').to_owned())
 }
 
 /// Whether the given tag is a block HTML element.
