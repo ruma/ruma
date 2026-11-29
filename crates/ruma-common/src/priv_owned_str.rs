@@ -32,7 +32,7 @@
 macro_rules! priv_owned_str {
     () => {
         #[doc(hidden)]
-        #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+        #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash, ::serde::Serialize, ::serde::Deserialize)]
         pub struct PrivOwnedStr(std::boxed::Box<std::primitive::str>);
 
         impl std::fmt::Debug for PrivOwnedStr {

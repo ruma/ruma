@@ -3,6 +3,7 @@
 use std::{fmt, ops::Deref, str::FromStr};
 
 use ruma_macros::{AsRefStr, AsStrAsRefStr, DebugAsRefStr, DisplayAsRefStr, OrdAsRefStr};
+use serde::{Deserialize, Serialize};
 
 use super::{
     is_tchar, is_token, quote_ascii_string_if_required, rfc8187, sanitize_for_ascii_quoted_string,
@@ -25,7 +26,7 @@ use crate::PrivOwnedStr;
 /// [RFC 6266]: https://datatracker.ietf.org/doc/html/rfc6266
 /// [RFC 8187]: https://datatracker.ietf.org/doc/html/rfc8187
 /// [RFC 7578]: https://datatracker.ietf.org/doc/html/rfc7578
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[cfg_attr(not(ruma_unstable_exhaustive_types), non_exhaustive)]
 pub struct ContentDisposition {
     /// The disposition type.
@@ -335,7 +336,17 @@ pub enum ContentDispositionParseError {
 /// Comparisons with other string types are done case-insensitively.
 ///
 /// [Section 4.2 of RFC 6266]: https://datatracker.ietf.org/doc/html/rfc6266#section-4.2
-#[derive(Clone, Default, AsRefStr, DebugAsRefStr, AsStrAsRefStr, DisplayAsRefStr, OrdAsRefStr)]
+#[derive(
+    Clone,
+    Default,
+    AsRefStr,
+    DebugAsRefStr,
+    AsStrAsRefStr,
+    DisplayAsRefStr,
+    OrdAsRefStr,
+    Serialize,
+    Deserialize,
+)]
 #[ruma_enum(rename_all = "lowercase")]
 #[non_exhaustive]
 pub enum ContentDispositionType {
