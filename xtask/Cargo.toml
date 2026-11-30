@@ -9,7 +9,7 @@ default = ["dep:semver", "dep:toml_edit"]
 
 [dependencies]
 clap = { version = "4.1.8", features = ["derive"] }
-html5gum = "0.8.0"
+html5gum = "0.9.2"
 reqwest = { version = "0.13", features = ["blocking", "json"] }
 semver = { version = "1.0.6", features = ["serde"], optional = true }
 serde = { workspace = true }
