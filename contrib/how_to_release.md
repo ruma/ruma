@@ -30,6 +30,14 @@ connectivity issues, you can run the exact same command again to retry. Steps
 that were already completed will be detected and an option to continue with
 the next step will be given.
 
+When creating the release commit of the `ruma` crate, the `README.md` file of
+the repository should also be updated to use the new version. Specifically:
+
+- At L27, the example to add Ruma as a dependency should always use the new
+  version.
+- At L45, the status should be updated whenever a new Matrix version is fully
+  supported.
+
 ## Dependencies
 
 Dependencies obviously need to be released before dependents. Also, a breaking
