@@ -4,10 +4,15 @@
 
 use std::collections::BTreeMap;
 
-use ruma_common::{OwnedRoomId, OwnedUserId, RoomId};
-use ruma_macros::{EventContent, StringEnum};
+use ruma_common::OwnedUserId;
+#[cfg(feature = "unstable-msc4596")]
+use ruma_common::{OwnedRoomId, RoomId};
+use ruma_macros::EventContent;
+#[cfg(feature = "unstable-msc4596")]
+use ruma_macros::StringEnum;
 use serde::{Deserialize, Serialize};
 
+#[cfg(feature = "unstable-msc4596")]
 use crate::PrivOwnedStr;
 
 /// The content of an `m.ignored_user_list` event.
@@ -54,6 +59,7 @@ pub enum IgnoredUserMode {
     _Custom(PrivOwnedStr),
 }
 
+#[cfg(feature = "unstable-msc4596")]
 impl IgnoredUserMode {
     fn is_default(&self) -> bool {
         matches!(self, Self::Hard)
@@ -117,6 +123,7 @@ pub struct IgnoredUserOverride {
     pub mode: Option<IgnoredUserMode>,
 }
 
+#[cfg(feature = "unstable-msc4596")]
 impl IgnoredUserOverride {
     /// Creates an empty `IgnoredUserOverride`.
     pub fn new(mode: IgnoredUserMode) -> Self {
@@ -126,11 +133,15 @@ impl IgnoredUserOverride {
 
 #[cfg(test)]
 mod tests {
-    use ruma_common::{canonical_json::assert_to_canonical_json_eq, owned_room_id, owned_user_id};
+    #[cfg(feature = "unstable-msc4596")]
+    use ruma_common::owned_room_id;
+    use ruma_common::{canonical_json::assert_to_canonical_json_eq, owned_user_id};
     use serde_json::{from_value as from_json_value, json};
     use strass::assert_let;
 
-    use super::{IgnoredUserListEventContent, IgnoredUserMode, IgnoredUserOverride};
+    use super::IgnoredUserListEventContent;
+    #[cfg(feature = "unstable-msc4596")]
+    use super::{IgnoredUserMode, IgnoredUserOverride};
     use crate::AnyGlobalAccountDataEvent;
 
     #[test]
