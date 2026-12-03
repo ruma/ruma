@@ -42,6 +42,7 @@ impl IgnoredUserListEventContent {
 }
 
 /// The ignore mode to apply to user ignores.
+#[doc = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/src/doc/string_enum.md"))]
 #[cfg(feature = "unstable-msc4596")]
 #[derive(StringEnum, Default, Clone)]
 #[ruma_enum(rename_all = "lowercase")]
@@ -51,6 +52,7 @@ pub enum IgnoredUserMode {
     /// on-demand.
     #[default]
     Hard,
+
     /// The user is only ignored on the client, so events will be sent to the client, but not
     /// displayed by default.
     Soft,
@@ -59,29 +61,25 @@ pub enum IgnoredUserMode {
     _Custom(PrivOwnedStr),
 }
 
-#[cfg(feature = "unstable-msc4596")]
-impl IgnoredUserMode {
-    fn is_default(&self) -> bool {
-        matches!(self, Self::Hard)
-    }
-}
-
 /// Details about an ignored user.
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
 #[cfg_attr(not(ruma_unstable_exhaustive_types), non_exhaustive)]
 pub struct IgnoredUser {
     /// The "ignore mode" for this user, which determines whether the user is ignored on the server
     /// or only on the client.
+    /// Uses the unstable prefix from [MSC4596].
     ///
     /// [MSC4596]: https://github.com/matrix-org/matrix-spec-proposals/pull/4596
     #[cfg(feature = "unstable-msc4596")]
     #[serde(
         default,
         rename = "uk.timedout.msc4596.mode",
-        skip_serializing_if = "IgnoredUserMode::is_default"
+        skip_serializing_if = "ruma_common::serde::is_default"
     )]
     pub mode: IgnoredUserMode,
+
     /// Any overrides for this user's ignore metadata in specific rooms.
+    /// Uses the unstable prefix from [MSC4596].
     ///
     /// [MSC4596]: https://github.com/matrix-org/matrix-spec-proposals/pull/4596
     #[cfg(feature = "unstable-msc4596")]
@@ -100,7 +98,7 @@ impl IgnoredUser {
     }
 
     /// Determines the effective ignore mode for this user in the given room, taking into account
-    /// any per-room overrides.
+    /// any per-room overrides, according to [MSC4596].
     ///
     /// [MSC4596]: https://github.com/matrix-org/matrix-spec-proposals/pull/4596
     #[cfg(feature = "unstable-msc4596")]
@@ -109,7 +107,7 @@ impl IgnoredUser {
     }
 }
 
-/// Override content for per-user ignore metadata.
+/// Override content for per-user ignore metadata, per [MSC4596].
 ///
 /// [MSC4596]: https://github.com/matrix-org/matrix-spec-proposals/pull/4596
 #[cfg(feature = "unstable-msc4596")]
@@ -126,13 +124,16 @@ pub struct IgnoredUserOverride {
 #[cfg(feature = "unstable-msc4596")]
 impl IgnoredUserOverride {
     /// Creates an empty `IgnoredUserOverride`.
-    pub fn new(mode: IgnoredUserMode) -> Self {
-        Self { mode: Some(mode) }
+    pub fn new() -> Self {
+        Self::default()
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
+    use assign::assign;
     #[cfg(feature = "unstable-msc4596")]
     use ruma_common::owned_room_id;
     use ruma_common::{canonical_json::assert_to_canonical_json_eq, owned_user_id};
@@ -141,7 +142,7 @@ mod tests {
 
     use super::IgnoredUserListEventContent;
     #[cfg(feature = "unstable-msc4596")]
-    use super::{IgnoredUserMode, IgnoredUserOverride};
+    use super::{IgnoredUser, IgnoredUserMode, IgnoredUserOverride};
     use crate::AnyGlobalAccountDataEvent;
 
     #[test]
@@ -181,8 +182,10 @@ mod tests {
     #[test]
     fn serialization_with_mode() {
         let carl = owned_user_id!("@carl:example.com");
-        let mut ignored_user_list = IgnoredUserListEventContent::users(vec![carl.clone()]);
-        ignored_user_list.ignored_users.get_mut(&carl).unwrap().mode = IgnoredUserMode::Soft;
+        let mut ignored_user_list = IgnoredUserListEventContent::new(BTreeMap::new());
+        ignored_user_list
+            .ignored_users
+            .insert(carl.clone(), assign!(IgnoredUser::new(), {mode: IgnoredUserMode::Soft}));
 
         assert_to_canonical_json_eq!(
             ignored_user_list,
@@ -197,12 +200,10 @@ mod tests {
 
         // Add an override for a specific room
         let room_id = owned_room_id!("!roomid:example.com");
-        ignored_user_list
-            .ignored_users
-            .get_mut(&carl)
-            .unwrap()
-            .overrides
-            .insert(room_id.clone(), IgnoredUserOverride::new(IgnoredUserMode::Hard));
+        ignored_user_list.ignored_users.get_mut(&carl).unwrap().overrides.insert(
+            room_id.clone(),
+            assign!(IgnoredUserOverride::new(), {mode: Some(IgnoredUserMode::Hard)}),
+        );
 
         assert_to_canonical_json_eq!(
             ignored_user_list,
@@ -260,12 +261,10 @@ mod tests {
         let mut ignored_user_list = IgnoredUserListEventContent::users(vec![carl.clone()]);
         ignored_user_list.ignored_users.get_mut(&carl).unwrap().mode = IgnoredUserMode::Soft;
         let room_id = owned_room_id!("!roomid:example.com");
-        ignored_user_list
-            .ignored_users
-            .get_mut(&carl)
-            .unwrap()
-            .overrides
-            .insert(room_id.clone(), IgnoredUserOverride::new(IgnoredUserMode::Hard));
+        ignored_user_list.ignored_users.get_mut(&carl).unwrap().overrides.insert(
+            room_id.clone(),
+            assign!(IgnoredUserOverride::new(), {mode: Some(IgnoredUserMode::Hard)}),
+        );
 
         assert_eq!(ignored_user_list.ignored_users[&carl].mode(&room_id), &IgnoredUserMode::Hard);
         let other_room_id = owned_room_id!("!otherroomid:example.com");
