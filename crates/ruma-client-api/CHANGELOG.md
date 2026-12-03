@@ -101,8 +101,10 @@ Improvements:
   extension of `sync::sync_events::v4` and `sync::sync_events::msc4186` and the
   `threads::get_thread_updates` endpoint.
 - Add stable support for the `m.preview_url` capability, as defined in [MSC4452].
+- Add unstable support for [MSC4322] "Simple Media Self-Redaction".
 
 [MSC4186]: https://github.com/matrix-org/matrix-spec-proposals/pull/4186
+[MSC4322]: https://github.com/matrix-org/matrix-spec-proposals/pull/4532
 [MSC4354]: https://github.com/matrix-org/matrix-spec-proposals/pull/4354
 [MSC4360]: https://github.com/matrix-org/matrix-spec-proposals/pull/4360
 [MSC4452]: https://github.com/matrix-org/matrix-spec-proposals/pull/4452
