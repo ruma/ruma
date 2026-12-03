@@ -136,8 +136,10 @@ impl IgnoredUserOverride {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(feature = "unstable-msc4596")]
     use std::collections::BTreeMap;
 
+    #[cfg(feature = "unstable-msc4596")]
     use assign::assign;
     #[cfg(feature = "unstable-msc4596")]
     use ruma_common::owned_room_id;
