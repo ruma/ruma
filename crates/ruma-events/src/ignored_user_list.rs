@@ -205,10 +205,12 @@ mod tests {
 
         // Add an override for a specific room
         let room_id = owned_room_id!("!roomid:example.com");
-        ignored_user_list.ignored_users.get_mut(&carl).unwrap().overrides.insert(
-            room_id.clone(),
-            IgnoredUserOverride::with_mode(IgnoredUserMode::Hard),
-        );
+        ignored_user_list
+            .ignored_users
+            .get_mut(&carl)
+            .unwrap()
+            .overrides
+            .insert(room_id.clone(), IgnoredUserOverride::with_mode(IgnoredUserMode::Hard));
 
         assert_to_canonical_json_eq!(
             ignored_user_list,
@@ -261,21 +263,26 @@ mod tests {
 
     #[cfg(feature = "unstable-msc4596")]
     #[test]
-    fn effective_mode() {
+    fn effective_mode_calculates_correctly() {
         let carl = owned_user_id!("@carl:example.com");
-        let mut ignored_user_list = IgnoredUserListEventContent::users(vec![carl.clone()]);
-        ignored_user_list.ignored_users.get_mut(&carl).unwrap().mode = IgnoredUserMode::Soft;
         let room_id = owned_room_id!("!roomid:example.com");
-        ignored_user_list.ignored_users.get_mut(&carl).unwrap().overrides.insert(
-            room_id.clone(),
-            IgnoredUserOverride::with_mode(IgnoredUserMode::Hard),
-        );
 
-        assert_eq!(ignored_user_list.ignored_users[&carl].mode(&room_id), &IgnoredUserMode::Hard);
+        let mut ignored_user_list = IgnoredUserListEventContent::new(BTreeMap::new());
+        let ignored_user_override = IgnoredUserOverride::with_mode(IgnoredUserMode::Soft);
+        let mut ignored_user = IgnoredUser::new();
+        ignored_user.overrides.insert(room_id.clone(), ignored_user_override);
+        ignored_user_list.ignored_users.insert(carl.clone(), ignored_user);
+        // The default mode for carl will be "hard" because it isn't set in UserIgnore,
+        // but it should be "soft" when checking !roomid:example.com because of the override.
+        // Likewise, it should be "hard" when checking any other room because there's
+        // no override, so the default mode is used.
+
+        assert_eq!(ignored_user_list.ignored_users[&carl].mode, IgnoredUserMode::Hard);
+        assert_eq!(ignored_user_list.ignored_users[&carl].mode(&room_id), &IgnoredUserMode::Soft);
         let other_room_id = owned_room_id!("!otherroomid:example.com");
         assert_eq!(
             ignored_user_list.ignored_users[&carl].mode(&other_room_id),
-            &IgnoredUserMode::Soft
+            &IgnoredUserMode::Hard
         );
     }
 }
