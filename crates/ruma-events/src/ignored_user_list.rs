@@ -127,6 +127,11 @@ impl IgnoredUserOverride {
     pub fn new() -> Self {
         Self::default()
     }
+
+    /// Creates a new `IgnoredUserOverride` with the given mode.
+    pub fn with_mode(mode: IgnoredUserMode) -> Self {
+        Self { mode: Some(mode) }
+    }
 }
 
 #[cfg(test)]
@@ -202,7 +207,7 @@ mod tests {
         let room_id = owned_room_id!("!roomid:example.com");
         ignored_user_list.ignored_users.get_mut(&carl).unwrap().overrides.insert(
             room_id.clone(),
-            assign!(IgnoredUserOverride::new(), {mode: Some(IgnoredUserMode::Hard)}),
+            IgnoredUserOverride::with_mode(IgnoredUserMode::Hard),
         );
 
         assert_to_canonical_json_eq!(
@@ -263,7 +268,7 @@ mod tests {
         let room_id = owned_room_id!("!roomid:example.com");
         ignored_user_list.ignored_users.get_mut(&carl).unwrap().overrides.insert(
             room_id.clone(),
-            assign!(IgnoredUserOverride::new(), {mode: Some(IgnoredUserMode::Hard)}),
+            IgnoredUserOverride::with_mode(IgnoredUserMode::Hard),
         );
 
         assert_eq!(ignored_user_list.ignored_users[&carl].mode(&room_id), &IgnoredUserMode::Hard);
