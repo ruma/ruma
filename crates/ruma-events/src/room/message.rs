@@ -940,14 +940,12 @@ fn replace_html_emoticons_with_shortcode(markdown: &str) -> Option<String> {
         return None;
     }
 
-    // Only look at raw HTML, so elements in Markdown code stay untouched. A marker is added before
-    // each `<` and after each `>`, to find where the elements found by the HTML parser are in the
-    // Markdown.
+    // Only look at raw HTML, so elements in Markdown code stay untouched. A marker with the offset
+    // in the Markdown is added before each `<` and after each `>`, to find where the elements found
+    // by the HTML parser are in the Markdown.
     let mut html = String::new();
-    let mut offsets = Vec::new();
-    let mut push_marker = |html: &mut String, offset| {
-        html.push_str(&format!("{MARKER_START}{}{MARKER_END}", offsets.len()));
-        offsets.push(offset);
+    let push_marker = |html: &mut String, offset: usize| {
+        html.push_str(&format!("{MARKER_START}{offset}{MARKER_END}"));
     };
 
     for (event, range) in Parser::new_ext(markdown, MARKDOWN_OPTIONS).into_offset_iter() {
@@ -967,7 +965,7 @@ fn replace_html_emoticons_with_shortcode(markdown: &str) -> Option<String> {
     }
 
     let mut ranges = Vec::new();
-    find_html_emoticons(ruma_html::Html::parse(&html).children(), &offsets, &mut ranges);
+    find_html_emoticons(ruma_html::Html::parse(&html).children(), &mut ranges);
     ranges.sort_by_key(|range| range.start);
 
     let mut body = String::new();
@@ -1009,15 +1007,13 @@ const MARKER_END: char = '\u{E001}';
 /// Collects the ranges in the Markdown of the `<img>` elements among the given nodes and their
 /// descendants, except in code.
 ///
-/// The ranges are found with the markers in the text around the elements, with their offset in
-/// `offsets`.
+/// The ranges are found with the offsets in the markers in the text around the elements.
 #[cfg(all(feature = "markdown", feature = "html"))]
 fn find_html_emoticons(
     nodes: impl Iterator<Item = ruma_html::NodeRef>,
-    offsets: &[usize],
     ranges: &mut Vec<std::ops::Range<usize>>,
 ) {
-    let offset = |marker: &str| offsets.get(marker.parse::<usize>().ok()?).copied();
+    let offset = |marker: &str| marker.parse::<usize>().ok();
 
     for node in nodes {
         let Some(element) = node.as_element() else {
@@ -1040,7 +1036,7 @@ fn find_html_emoticons(
                     ranges.push(start..end);
                 }
             }
-            _ => find_html_emoticons(node.children(), offsets, ranges),
+            _ => find_html_emoticons(node.children(), ranges),
         }
     }
 }
