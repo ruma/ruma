@@ -964,22 +964,17 @@ fn replace_html_emoticons_with_shortcode(markdown: &str) -> Option<String> {
         }
     }
 
-    let mut ranges = Vec::new();
-    find_html_emoticons(ruma_html::Html::parse(&html).children(), &mut ranges);
-    ranges.sort_by_key(|range| range.start);
+    let mut emoticons = Vec::new();
+    find_html_emoticons(ruma_html::Html::parse(&html).children(), &mut emoticons);
+    emoticons.sort_by_key(|(range, _)| range.start);
 
     let mut body = String::new();
     let mut copied_until = 0;
 
-    for range in ranges {
+    for (range, shortcode) in emoticons {
         if range.start < copied_until || range.start >= range.end {
             continue;
         }
-
-        // Make sure that the markers matched the element.
-        let Some(shortcode) = parse_html_emoticon_shortcode(&markdown[range.clone()]) else {
-            continue;
-        };
 
         body.push_str(&markdown[copied_until..range.start]);
         body.push(':');
@@ -1004,14 +999,14 @@ const MARKER_START: char = '\u{E000}';
 #[cfg(all(feature = "markdown", feature = "html"))]
 const MARKER_END: char = '\u{E001}';
 
-/// Collects the ranges in the Markdown of the `<img>` elements among the given nodes and their
-/// descendants, except in code.
+/// Collects the custom emoticons among the given nodes and their descendants, except in code, with
+/// their range in the Markdown and their shortcode.
 ///
 /// The ranges are found with the offsets in the markers in the text around the elements.
 #[cfg(all(feature = "markdown", feature = "html"))]
 fn find_html_emoticons(
     nodes: impl Iterator<Item = ruma_html::NodeRef>,
-    ranges: &mut Vec<std::ops::Range<usize>>,
+    emoticons: &mut Vec<(std::ops::Range<usize>, String)>,
 ) {
     let offset = |marker: &str| marker.parse::<usize>().ok();
 
@@ -1020,23 +1015,26 @@ fn find_html_emoticons(
             continue;
         };
 
-        match &*element.name.local {
-            "code" | "pre" => {}
-            "img" => {
-                let start = node.prev_sibling().and_then(|node| {
-                    let text = node.as_text()?.borrow();
-                    offset(text.strip_suffix(MARKER_END)?.rsplit_once(MARKER_START)?.1)
-                });
-                let end = node.next_sibling().and_then(|node| {
-                    let text = node.as_text()?.borrow();
-                    offset(text.strip_prefix(MARKER_START)?.split_once(MARKER_END)?.0)
-                });
+        if matches!(&*element.name.local, "code" | "pre") {
+            continue;
+        }
 
-                if let (Some(start), Some(end)) = (start, end) {
-                    ranges.push(start..end);
-                }
-            }
-            _ => find_html_emoticons(node.children(), ranges),
+        let Some(shortcode) = parse_html_emoticon_shortcode(element) else {
+            find_html_emoticons(node.children(), emoticons);
+            continue;
+        };
+
+        let start = node.prev_sibling().and_then(|node| {
+            let text = node.as_text()?.borrow();
+            offset(text.strip_suffix(MARKER_END)?.rsplit_once(MARKER_START)?.1)
+        });
+        let end = node.next_sibling().and_then(|node| {
+            let text = node.as_text()?.borrow();
+            offset(text.strip_prefix(MARKER_START)?.split_once(MARKER_END)?.0)
+        });
+
+        if let (Some(start), Some(end)) = (start, end) {
+            emoticons.push((start..end, shortcode));
         }
     }
 }
@@ -1045,20 +1043,7 @@ fn find_html_emoticons(
 ///
 /// The shortcode is taken from its `title`, or from its `alt` text if it doesn't have a `title`.
 #[cfg(all(feature = "markdown", feature = "html"))]
-fn parse_html_emoticon_shortcode(element: &str) -> Option<String> {
-    // Avoid parsing the HTML of other elements.
-    if !element.to_ascii_lowercase().contains(EMOTICON_ATTRIBUTE) {
-        return None;
-    }
-
-    let html = ruma_html::Html::parse(element);
-    let node = html.first_child()?;
-
-    if node.next_sibling().is_some() {
-        return None;
-    }
-
-    let element = node.as_element()?;
+fn parse_html_emoticon_shortcode(element: &ruma_html::ElementData) -> Option<String> {
     let attrs = element.attrs.borrow();
 
     if &*element.name.local != "img"
