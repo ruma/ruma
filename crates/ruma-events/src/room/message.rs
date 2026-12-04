@@ -953,6 +953,8 @@ fn replace_html_emoticons_with_shortcode(markdown: &str) -> Option<String> {
             continue;
         }
 
+        html.reserve(range.len());
+
         for (i, c) in markdown[range.clone()].char_indices() {
             if c == '<' {
                 push_marker(&mut html, range.start + i);
