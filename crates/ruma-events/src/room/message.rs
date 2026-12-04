@@ -943,6 +943,9 @@ fn replace_html_emoticons_with_shortcode(markdown: &str) -> Option<String> {
     // Only look at raw HTML, so elements in Markdown code stay untouched. A marker with the offset
     // in the Markdown is added before each `<` and after each `>`, to find where the elements found
     // by the HTML parser are in the Markdown.
+    //
+    // All the raw HTML is parsed at once, because inline HTML comes as one event per tag, so an
+    // element inside an HTML `<code>` element could not be detected when parsing each event alone.
     let mut html = String::new();
     let push_marker = |html: &mut String, offset: usize| {
         html.push_str(&format!("{MARKER_START}{offset}{MARKER_END}"));
