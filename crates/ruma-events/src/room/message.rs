@@ -911,7 +911,8 @@ pub(crate) fn parse_markdown(text: &str) -> Option<String> {
 ///
 /// Returns `None` if no Markdown formatting was found.
 #[cfg(feature = "markdown")]
-pub fn bodies_from_markdown(markdown: &str) -> Option<(String, FormattedBody)> {
+pub fn bodies_from_markdown(markdown: impl AsRef<str>) -> Option<(String, FormattedBody)> {
+    let markdown = markdown.as_ref();
     let formatted = FormattedBody::markdown(markdown)?;
 
     #[cfg(feature = "html")]

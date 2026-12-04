@@ -197,7 +197,7 @@ fn markdown_emoticons_plain_body() {
 
     // The function is public, for use outside of the message types.
     let (body, formatted) =
-        ruma_events::room::message::bodies_from_markdown(&format!("**Hi** {emoticon}")).unwrap();
+        ruma_events::room::message::bodies_from_markdown(format!("**Hi** {emoticon}")).unwrap();
     assert_eq!(body, "**Hi** :wave:");
     assert_eq!(formatted.body, format!("<strong>Hi</strong> {emoticon}"));
 
