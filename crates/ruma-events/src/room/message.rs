@@ -1049,7 +1049,8 @@ fn find_html_emoticons(
 
 /// The shortcode of the given HTML element, if it is a custom emoticon, without surrounding colons.
 ///
-/// The shortcode is taken from its `title`, or from its `alt` text if it doesn't have a `title`.
+/// The shortcode is taken from its `title`, or from its `alt` text if its `title` is missing or
+/// empty.
 #[cfg(all(feature = "markdown", feature = "html"))]
 fn parse_html_emoticon_shortcode(element: &ruma_html::ElementData) -> Option<String> {
     let attrs = element.attrs.borrow();
@@ -1062,8 +1063,13 @@ fn parse_html_emoticon_shortcode(element: &ruma_html::ElementData) -> Option<Str
 
     let attr = |name: &str| attrs.iter().find(|attr| &*attr.name.local == name);
 
-    // Some clients already surround the shortcode with colons.
-    attr("title").or_else(|| attr("alt")).map(|attr| attr.value.trim_matches(':').to_owned())
+    let shortcode = |name: &str| {
+        // Some clients already surround the shortcode with colons.
+        let value = attr(name)?.value.trim_matches(|c: char| c == ':' || c.is_whitespace());
+        (!value.is_empty()).then(|| value.to_owned())
+    };
+
+    shortcode("title").or_else(|| shortcode("alt"))
 }
 
 /// Whether the given tag is a block HTML element.

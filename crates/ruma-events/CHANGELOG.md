@@ -7,8 +7,8 @@ Improvements:
 - Add `room::message::bodies_from_markdown()` to create the plain text and HTML-formatted bodies
   of a message from Markdown. With the `html` feature, it replaces the custom emoticons
   (`<img data-mx-emoticon>`) of the plain text body with their shortcode, taken from their `title`,
-  or from their `alt` text if they don't have a `title`, and surrounded by colons. The formatted
-  body keeps the images. `TextMessageEventContent::markdown()`,
+  or from their `alt` text if their `title` is missing or empty, and surrounded by colons. The
+  formatted body keeps the images. `TextMessageEventContent::markdown()`,
   `EmoteMessageEventContent::markdown()` and `NoticeMessageEventContent::markdown()` use it.
 - Remove support for the unstable `com.famedly.marked_unread` room account data and the
   `unstable-msc2867` cargo feature. The stable `m.marked_unread` event should be used instead.

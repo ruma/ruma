@@ -187,6 +187,14 @@ fn markdown_emoticons_plain_body() {
         r#"<img data-mx-emoticon src="mxc://example.org/q" alt="&quot;q&quot;" height="32"> hi"#;
     assert_eq!(TextMessageEventContent::markdown(text).body, r#":"q": hi"#);
 
+    // An empty title is ignored, and whitespace is trimmed.
+    let text = r#"<img data-mx-emoticon title=":" alt=" wave "> hi"#;
+    assert_eq!(TextMessageEventContent::markdown(text).body, ":wave: hi");
+
+    // Without a title or alt text, the emoticon is kept.
+    let text = r#"<img data-mx-emoticon src="mxc://example.org/q" title=""> hi"#;
+    assert_eq!(TextMessageEventContent::markdown(text).body, text);
+
     // The function is public, for use outside of the message types.
     let (body, formatted) =
         ruma_events::room::message::bodies_from_markdown(&format!("**Hi** {emoticon}")).unwrap();
