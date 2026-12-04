@@ -964,15 +964,14 @@ fn replace_html_emoticons_with_shortcode(markdown: &str) -> Option<String> {
         }
     }
 
-    let mut emoticons = Vec::new();
-    find_html_emoticons(ruma_html::Html::parse(&html).children(), &mut emoticons);
+    let mut emoticons = find_html_emoticons(ruma_html::Html::parse(&html).children());
     emoticons.sort_by_key(|(range, _)| range.start);
 
     let mut body = String::new();
     let mut copied_until = 0;
 
     for (range, shortcode) in emoticons {
-        if range.start < copied_until || range.start >= range.end {
+        if range.start < copied_until {
             continue;
         }
 
@@ -1006,9 +1005,9 @@ const MARKER_END: char = '\u{E001}';
 #[cfg(all(feature = "markdown", feature = "html"))]
 fn find_html_emoticons(
     nodes: impl Iterator<Item = ruma_html::NodeRef>,
-    emoticons: &mut Vec<(std::ops::Range<usize>, String)>,
-) {
+) -> Vec<(std::ops::Range<usize>, String)> {
     let offset = |marker: &str| marker.parse::<usize>().ok();
+    let mut emoticons = Vec::new();
 
     for node in nodes {
         let Some(element) = node.as_element() else {
@@ -1020,7 +1019,7 @@ fn find_html_emoticons(
         }
 
         let Some(shortcode) = parse_html_emoticon_shortcode(element) else {
-            find_html_emoticons(node.children(), emoticons);
+            emoticons.extend(find_html_emoticons(node.children()));
             continue;
         };
 
@@ -1033,10 +1032,14 @@ fn find_html_emoticons(
             offset(text.strip_prefix(MARKER_START)?.split_once(MARKER_END)?.0)
         });
 
-        if let (Some(start), Some(end)) = (start, end) {
+        if let (Some(start), Some(end)) = (start, end)
+            && start < end
+        {
             emoticons.push((start..end, shortcode));
         }
     }
+
+    emoticons
 }
 
 /// The shortcode of the given HTML element, if it is a custom emoticon, without surrounding colons.
