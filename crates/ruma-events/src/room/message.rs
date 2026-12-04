@@ -932,6 +932,8 @@ const EMOTICON_ATTRIBUTE: &str = "data-mx-emoticon";
 /// Returns `None` if no emoticon was replaced.
 #[cfg(all(feature = "markdown", feature = "html"))]
 fn replace_html_emoticons_with_shortcode(markdown: &str) -> Option<String> {
+    use std::fmt::Write;
+
     use pulldown_cmark::{Event, Parser};
 
     // Avoid parsing the Markdown again for the vast majority of messages.
@@ -948,7 +950,8 @@ fn replace_html_emoticons_with_shortcode(markdown: &str) -> Option<String> {
     // element inside an HTML `<code>` element could not be detected when parsing each event alone.
     let mut html = String::new();
     let push_marker = |html: &mut String, offset: usize| {
-        html.push_str(&format!("{MARKER_START}{offset}{MARKER_END}"));
+        write!(html, "{MARKER_START}{offset}{MARKER_END}")
+            .expect("writing to a String using fmt::Write can't fail");
     };
 
     for (event, range) in Parser::new_ext(markdown, MARKDOWN_OPTIONS).into_offset_iter() {
