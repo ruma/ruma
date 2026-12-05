@@ -16,6 +16,8 @@ use serde::de::{self, Deserializer, Unexpected};
 
 #[cfg(feature = "unstable-msc4363")]
 pub use self::acr::{Acr, OwnedAcr};
+#[cfg(feature = "unstable-msc4143")]
+pub use self::rtc_slot_id::{OwnedRtcSlotId, RtcSlotId};
 #[doc(inline)]
 pub use self::{
     base64_public_key::{Base64PublicKey, OwnedBase64PublicKey},
@@ -75,6 +77,8 @@ mod room_alias_id;
 mod room_id;
 mod room_or_alias_id;
 mod room_version_id;
+#[cfg(feature = "unstable-msc4143")]
+mod rtc_slot_id;
 mod server_name;
 mod server_signing_key_version;
 mod session_id;

@@ -41,7 +41,7 @@ unstable-msc3931 = []
 unstable-msc3932 = ["unstable-msc3931"]
 unstable-msc4108 = []
 unstable-msc4140 = []
-unstable-msc4143 = []
+unstable-msc4143 = ["ruma-identifiers-validation/unstable-msc4143"]
 unstable-msc4186 = []
 unstable-msc4195 = []
 # Profile Updates Sliding Sync Extension
