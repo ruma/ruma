@@ -239,6 +239,9 @@ event_enum! {
         #[cfg(feature = "unstable-msc3401")]
         #[ruma_enum(alias = "m.call.member")]
         "org.matrix.msc3401.call.member" => super::call::member,
+        #[cfg(feature = "unstable-msc4143")]
+        #[ruma_enum(alias = "org.matrix.msc4143.rtc.slot")]
+        "m.rtc.slot" => super::rtc::slot,
         #[cfg(feature = "unstable-msc4171")]
         #[ruma_enum(alias = "m.member_hints")]
         "io.element.functional_members" => super::member_hints,
