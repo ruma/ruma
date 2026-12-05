@@ -8,6 +8,10 @@ Improvements:
   `unstable-msc2867` cargo feature. The stable `m.marked_unread` event should be used instead.
 - Add `membership` to unsigned data and an `unsigned_membership()` accessor to timeline event
   enums, according to Matrix 1.11.
+- Add unstable support for the `m.rtc.slot` state event from [MSC4143], behind the
+  `unstable-msc4143` cargo feature.
+
+[MSC4143]: https://github.com/matrix-org/matrix-spec-proposals/pull/4143
 
 ## 0.36.0
 

@@ -11,7 +11,9 @@ Improvements:
 - Add `FeatureFlag::Msc4140Stable`, the stable feature flag for [MSC4140].
 - Add the `compat-push-unicode-word-boundaries` cargo feature, which treats the letters, digits and
   combining marks of most scripts as part of words when matching `content.body` in push rules.
+- Add `RtcSlotId` and `OwnedRtcSlotId`, the ID of an `m.rtc.slot` event from [MSC4143].
 
+[MSC4143]: https://github.com/matrix-org/matrix-spec-proposals/pull/4143
 [MSC4563]: https://github.com/matrix-org/matrix-spec-proposals/pull/4563
 
 ## 0.21.0
