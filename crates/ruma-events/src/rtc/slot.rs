@@ -387,7 +387,7 @@ mod tests {
         let event = from_json_value::<AnyStateEvent>(json_data).unwrap();
         assert_let!(AnyStateEvent::RtcSlot(StateEvent::Original(slot_event)) = event);
         assert_eq!(slot_event.state_key, CallApplication::room_call_slot_id());
-        assert_eq!(slot_event.state_key.as_str(), "m.call#room");
+        assert_eq!(slot_event.state_key, "m.call#room");
 
         let content = slot_event.content;
         assert_eq!(content.status, RtcSlotStatus::Open);
@@ -412,7 +412,7 @@ mod tests {
 
         let event = from_json_value::<AnyStateEvent>(json_data).unwrap();
         assert_let!(AnyStateEvent::RtcSlot(StateEvent::Original(slot_event)) = event);
-        assert_eq!(slot_event.state_key.as_str(), "org.example.app#main");
+        assert_eq!(slot_event.state_key, "org.example.app#main");
 
         let content = slot_event.content;
         assert_eq!(content.status, RtcSlotStatus::Closed);

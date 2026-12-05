@@ -20,7 +20,6 @@ compat-server-signing-key-version = []
 
 # MatrixRTC
 unstable-msc4143 = []
-
 # OAuth step up authentication
 unstable-msc4363 = []
 
