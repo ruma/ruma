@@ -164,6 +164,67 @@ line 2
 }
 
 #[test]
+#[cfg(all(feature = "markdown", feature = "html"))]
+fn markdown_emoticons_plain_body() {
+    let emoticon = r#"<img data-mx-emoticon src="mxc://example.org/wave" alt="A waving hand" title="wave" height="32">"#;
+
+    // Inline emoticons are replaced in the body but kept in the formatted body.
+    let text = format!("**Hi** {emoticon}!");
+    let content = TextMessageEventContent::markdown(text);
+    assert_eq!(content.body, "**Hi** :wave:!");
+    assert_eq!(content.formatted.unwrap().body, format!("<strong>Hi</strong> {emoticon}!"));
+
+    // A lone emoticon is an HTML block.
+    let content = EmoteMessageEventContent::markdown(emoticon);
+    assert_eq!(content.body, ":wave:");
+
+    // A shortcode already surrounded by colons isn't surrounded again.
+    let text = r#"<img data-mx-emoticon src="mxc://example.org/wave" alt=":wave:" title=":wave:">"#;
+    assert_eq!(TextMessageEventContent::markdown(text).body, ":wave:");
+
+    // Without a title, the alt text is used, with its escaped characters decoded.
+    let text =
+        r#"<img data-mx-emoticon src="mxc://example.org/q" alt="&quot;q&quot;" height="32"> hi"#;
+    assert_eq!(TextMessageEventContent::markdown(text).body, r#":"q": hi"#);
+
+    // An empty title is ignored, and whitespace is trimmed.
+    let text = r#"<img data-mx-emoticon title=":" alt=" wave "> hi"#;
+    assert_eq!(TextMessageEventContent::markdown(text).body, ":wave: hi");
+
+    // Without a title or alt text, the emoticon is kept.
+    let text = r#"<img data-mx-emoticon src="mxc://example.org/q" title=""> hi"#;
+    assert_eq!(TextMessageEventContent::markdown(text).body, text);
+
+    // The function is public, for use outside of the message types.
+    let (body, formatted) =
+        ruma_events::room::message::bodies_from_markdown(format!("**Hi** {emoticon}")).unwrap();
+    assert_eq!(body, "**Hi** :wave:");
+    assert_eq!(formatted.body, format!("<strong>Hi</strong> {emoticon}"));
+
+    // The HTML is parsed, so `>` in attributes and uppercase names are supported.
+    let text = r#"<IMG DATA-MX-EMOTICON src="mxc://example.org/gt" alt="a>b" title="gt"> hi"#;
+    assert_eq!(TextMessageEventContent::markdown(text).body, ":gt: hi");
+
+    // Emoticons in HTML blocks are replaced too.
+    let text = format!("<div>\n<b>Hi</b> {emoticon}\n</div>");
+    assert_eq!(TextMessageEventContent::markdown(text).body, "<div>\n<b>Hi</b> :wave:\n</div>");
+
+    // Emoticons in HTML code and comments are kept.
+    let text = format!("<code>{emoticon}</code> <pre>{emoticon}</pre> <!-- {emoticon} --> *x*");
+    assert_eq!(TextMessageEventContent::markdown(text.clone()).body, text);
+
+    // Mentioning the attribute without an emoticon doesn't change anything.
+    let text = "Use `data-mx-emoticon` on an *image*";
+    assert_eq!(TextMessageEventContent::markdown(text).body, text);
+
+    // Other images, code and unclosed tags are kept.
+    let text = format!(
+        r#"<img src="mxc://example.org/image" alt="image"> `{emoticon}` *x* <img data-mx-emoticon alt=":a:""#
+    );
+    assert_eq!(TextMessageEventContent::markdown(text.clone()).body, text);
+}
+
+#[test]
 #[cfg(feature = "markdown")]
 fn markdown_detection() {
     use ruma_events::room::message::FormattedBody;
