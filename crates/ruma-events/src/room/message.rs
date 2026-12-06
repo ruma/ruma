@@ -933,47 +933,13 @@ const EMOTICON_ATTRIBUTE: &str = "data-mx-emoticon";
 /// Returns `None` if no emoticon was replaced.
 #[cfg(all(feature = "markdown", feature = "html"))]
 fn replace_html_emoticons_with_shortcode(markdown: &str) -> Option<String> {
-    use std::fmt::Write;
-
-    use pulldown_cmark::{Event, Parser};
-
     // Avoid parsing the Markdown again for the vast majority of messages.
     let lowercase = markdown.to_ascii_lowercase();
     if !lowercase.contains(EMOTICON_ATTRIBUTE) || !lowercase.contains("<img") {
         return None;
     }
 
-    // Only look at raw HTML, so elements in Markdown code stay untouched. A marker with the offset
-    // in the Markdown is added before each `<` and after each `>`, to find where the elements found
-    // by the HTML parser are in the Markdown.
-    //
-    // All the raw HTML is parsed at once, because inline HTML comes as one event per tag, so an
-    // element inside an HTML `<code>` element could not be detected when parsing each event alone.
-    let mut html = String::new();
-    let push_marker = |html: &mut String, offset: usize| {
-        write!(html, "{MARKER_START}{offset}{MARKER_END}")
-            .expect("writing to a String using fmt::Write can't fail");
-    };
-
-    for (event, range) in Parser::new_ext(markdown, MARKDOWN_OPTIONS).into_offset_iter() {
-        if !matches!(event, Event::Html(_) | Event::InlineHtml(_)) {
-            continue;
-        }
-
-        html.reserve(range.len());
-
-        for (i, c) in markdown[range.clone()].char_indices() {
-            if c == '<' {
-                push_marker(&mut html, range.start + i);
-            }
-            html.push(c);
-            if c == '>' {
-                push_marker(&mut html, range.start + i + 1);
-            }
-        }
-    }
-
-    let mut emoticons = find_html_emoticons(ruma_html::Html::parse(&html).children());
+    let mut emoticons = find_html_emoticons(markdown);
     emoticons.sort_by_key(|(range, _)| range.start);
 
     let mut body = String::new();
@@ -1012,7 +978,7 @@ const MARKER_END: char = '\u{E001}';
 ///
 /// The ranges are found with the offsets in the markers in the text around the elements.
 #[cfg(all(feature = "markdown", feature = "html"))]
-fn find_html_emoticons(
+fn find_emoticons_in_nodes(
     nodes: impl Iterator<Item = ruma_html::NodeRef>,
 ) -> Vec<(std::ops::Range<usize>, String)> {
     let offset = |marker: &str| marker.parse::<usize>().ok();
@@ -1028,7 +994,7 @@ fn find_html_emoticons(
         }
 
         let Some(shortcode) = parse_html_emoticon_shortcode(element) else {
-            emoticons.extend(find_html_emoticons(node.children()));
+            emoticons.extend(find_emoticons_in_nodes(node.children()));
             continue;
         };
 
@@ -1049,6 +1015,47 @@ fn find_html_emoticons(
     }
 
     emoticons
+}
+
+/// Collects the custom emoticons in the raw HTML of the given Markdown, except in code, with their
+/// range in the Markdown and their shortcode.
+#[cfg(all(feature = "markdown", feature = "html"))]
+fn find_html_emoticons(markdown: &str) -> Vec<(std::ops::Range<usize>, String)> {
+    use std::fmt::Write;
+
+    use pulldown_cmark::{Event, Parser};
+
+    // Only look at raw HTML, so elements in Markdown code stay untouched. A marker with the offset
+    // in the Markdown is added before each `<` and after each `>`, to find where the elements found
+    // by the HTML parser are in the Markdown.
+    //
+    // All the raw HTML is parsed at once, because inline HTML comes as one event per tag, so an
+    // element inside an HTML `<code>` element could not be detected when parsing each event alone.
+    let mut html = String::new();
+    let push_marker = |html: &mut String, offset: usize| {
+        write!(html, "{MARKER_START}{offset}{MARKER_END}")
+            .expect("writing to a String using fmt::Write can't fail");
+    };
+
+    for (event, range) in Parser::new_ext(markdown, MARKDOWN_OPTIONS).into_offset_iter() {
+        if !matches!(event, Event::Html(_) | Event::InlineHtml(_)) {
+            continue;
+        }
+
+        html.reserve(range.len());
+
+        for (i, c) in markdown[range.clone()].char_indices() {
+            if c == '<' {
+                push_marker(&mut html, range.start + i);
+            }
+            html.push(c);
+            if c == '>' {
+                push_marker(&mut html, range.start + i + 1);
+            }
+        }
+    }
+
+    find_emoticons_in_nodes(ruma_html::Html::parse(&html).children())
 }
 
 /// The shortcode of the given HTML element, if it is a custom emoticon, without surrounding colons.
