@@ -965,58 +965,6 @@ fn replace_html_emoticons_with_shortcode(markdown: &str) -> Option<String> {
     Some(body)
 }
 
-/// The start of a marker of an offset in the Markdown, in the HTML given to the parser.
-#[cfg(all(feature = "markdown", feature = "html"))]
-const MARKER_START: char = '\u{E000}';
-
-/// The end of a marker of an offset in the Markdown, in the HTML given to the parser.
-#[cfg(all(feature = "markdown", feature = "html"))]
-const MARKER_END: char = '\u{E001}';
-
-/// Collects the custom emoticons among the given nodes and their descendants, except in code, with
-/// their range in the Markdown and their shortcode.
-///
-/// The ranges are found with the offsets in the markers in the text around the elements.
-#[cfg(all(feature = "markdown", feature = "html"))]
-fn find_emoticons_in_nodes(
-    nodes: impl Iterator<Item = ruma_html::NodeRef>,
-) -> Vec<(std::ops::Range<usize>, String)> {
-    let offset = |marker: &str| marker.parse::<usize>().ok();
-    let mut emoticons = Vec::new();
-
-    for node in nodes {
-        let Some(element) = node.as_element() else {
-            continue;
-        };
-
-        if matches!(&*element.name.local, "code" | "pre") {
-            continue;
-        }
-
-        let Some(shortcode) = parse_html_emoticon_shortcode(element) else {
-            emoticons.extend(find_emoticons_in_nodes(node.children()));
-            continue;
-        };
-
-        let start = node.prev_sibling().and_then(|node| {
-            let text = node.as_text()?.borrow();
-            offset(text.strip_suffix(MARKER_END)?.rsplit_once(MARKER_START)?.1)
-        });
-        let end = node.next_sibling().and_then(|node| {
-            let text = node.as_text()?.borrow();
-            offset(text.strip_prefix(MARKER_START)?.split_once(MARKER_END)?.0)
-        });
-
-        if let (Some(start), Some(end)) = (start, end)
-            && start < end
-        {
-            emoticons.push((start..end, shortcode));
-        }
-    }
-
-    emoticons
-}
-
 /// Collects the custom emoticons in the raw HTML of the given Markdown, except in code, with their
 /// range in the Markdown and their shortcode.
 #[cfg(all(feature = "markdown", feature = "html"))]
@@ -1024,6 +972,54 @@ fn find_html_emoticons(markdown: &str) -> Vec<(std::ops::Range<usize>, String)> 
     use std::fmt::Write;
 
     use pulldown_cmark::{Event, Parser};
+
+    /// The start of a marker of an offset in the Markdown, in the HTML given to the parser.
+    const MARKER_START: char = '\u{E000}';
+
+    /// The end of a marker of an offset in the Markdown, in the HTML given to the parser.
+    const MARKER_END: char = '\u{E001}';
+
+    /// Collects the custom emoticons among the given nodes and their descendants, except in code.
+    ///
+    /// The ranges are found with the offsets in the markers in the text around the elements.
+    fn find_emoticons_in_nodes(
+        nodes: impl Iterator<Item = ruma_html::NodeRef>,
+    ) -> Vec<(std::ops::Range<usize>, String)> {
+        let offset = |marker: &str| marker.parse::<usize>().ok();
+        let mut emoticons = Vec::new();
+
+        for node in nodes {
+            let Some(element) = node.as_element() else {
+                continue;
+            };
+
+            if matches!(&*element.name.local, "code" | "pre") {
+                continue;
+            }
+
+            let Some(shortcode) = parse_html_emoticon_shortcode(element) else {
+                emoticons.extend(find_emoticons_in_nodes(node.children()));
+                continue;
+            };
+
+            let start = node.prev_sibling().and_then(|node| {
+                let text = node.as_text()?.borrow();
+                offset(text.strip_suffix(MARKER_END)?.rsplit_once(MARKER_START)?.1)
+            });
+            let end = node.next_sibling().and_then(|node| {
+                let text = node.as_text()?.borrow();
+                offset(text.strip_prefix(MARKER_START)?.split_once(MARKER_END)?.0)
+            });
+
+            if let (Some(start), Some(end)) = (start, end)
+                && start < end
+            {
+                emoticons.push((start..end, shortcode));
+            }
+        }
+
+        emoticons
+    }
 
     // Only look at raw HTML, so elements in Markdown code stay untouched. A marker with the offset
     // in the Markdown is added before each `<` and after each `>`, to find where the elements found
