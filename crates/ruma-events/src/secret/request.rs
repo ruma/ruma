@@ -140,6 +140,10 @@ pub enum SecretName {
     RecoveryKey,
 
     /// Dehydration key (org.matrix.msc3814).
+    ///
+    /// This uses the unstable string defined in [MSC3814].
+    ///
+    /// [MSC3814]: https://github.com/matrix-org/matrix-spec-proposals/pull/3814
     #[cfg(feature = "unstable-msc3814")]
     #[ruma_enum(rename = "org.matrix.msc3814")]
     DehydrationKey,
