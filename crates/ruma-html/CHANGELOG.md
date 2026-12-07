@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+Bug fixes:
+
+- Check all attributes of an element when sanitizing URI schemes. Before this,
+  only the first attribute of each element was checked for an allowed URI
+  scheme, so not all of them were sanitized. This didn't affect `MatrixElement`,
+  where the URI schemes are validated again.
+
 Improvements:
 
 - Add `ImageData::emoticon`, set when an `<img>` has the `data-mx-emoticon`
