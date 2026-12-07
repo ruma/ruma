@@ -139,6 +139,11 @@ pub enum SecretName {
     #[ruma_enum(rename = "m.megolm_backup.v1")]
     RecoveryKey,
 
+    /// Dehydration key (org.matrix.msc3814).
+    #[cfg(feature = "unstable-msc3814")]
+    #[ruma_enum(rename = "org.matrix.msc3814")]
+    DehydrationKey,
+
     #[doc(hidden)]
     _Custom(PrivOwnedStr),
 }
