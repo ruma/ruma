@@ -67,6 +67,7 @@ pub enum IgnoredUserMode {
 pub struct IgnoredUser {
     /// The "ignore mode" for this user, which determines whether the user is ignored on the server
     /// or only on the client.
+    ///
     /// Uses the unstable prefix from [MSC4596].
     ///
     /// [MSC4596]: https://github.com/matrix-org/matrix-spec-proposals/pull/4596
@@ -79,6 +80,7 @@ pub struct IgnoredUser {
     pub mode: IgnoredUserMode,
 
     /// Any overrides for this user's ignore metadata in specific rooms.
+    ///
     /// Uses the unstable prefix from [MSC4596].
     ///
     /// [MSC4596]: https://github.com/matrix-org/matrix-spec-proposals/pull/4596
@@ -137,9 +139,6 @@ impl IgnoredUserOverride {
 #[cfg(test)]
 mod tests {
     #[cfg(feature = "unstable-msc4596")]
-    use std::collections::BTreeMap;
-
-    #[cfg(feature = "unstable-msc4596")]
     use assign::assign;
     #[cfg(feature = "unstable-msc4596")]
     use ruma_common::owned_room_id;
@@ -189,10 +188,9 @@ mod tests {
     #[test]
     fn serialization_with_mode() {
         let carl = owned_user_id!("@carl:example.com");
-        let mut ignored_user_list = IgnoredUserListEventContent::new(BTreeMap::new());
-        ignored_user_list
-            .ignored_users
-            .insert(carl.clone(), assign!(IgnoredUser::new(), {mode: IgnoredUserMode::Soft}));
+        let mut ignored_user_list = IgnoredUserListEventContent::new(
+            [(carl.clone(), assign!(IgnoredUser::new(), {mode: IgnoredUserMode::Soft}))].into(),
+        );
 
         assert_to_canonical_json_eq!(
             ignored_user_list,
@@ -269,11 +267,12 @@ mod tests {
         let carl = owned_user_id!("@carl:example.com");
         let room_id = owned_room_id!("!roomid:example.com");
 
-        let mut ignored_user_list = IgnoredUserListEventContent::new(BTreeMap::new());
-        let ignored_user_override = IgnoredUserOverride::with_mode(IgnoredUserMode::Soft);
         let mut ignored_user = IgnoredUser::new();
-        ignored_user.overrides.insert(room_id.clone(), ignored_user_override);
-        ignored_user_list.ignored_users.insert(carl.clone(), ignored_user);
+        ignored_user
+            .overrides
+            .insert(room_id.clone(), IgnoredUserOverride::with_mode(IgnoredUserMode::Soft));
+        let ignored_user_list =
+            IgnoredUserListEventContent::new([(carl.clone(), ignored_user)].into());
         // The default mode for carl will be "hard" because it isn't set in UserIgnore,
         // but it should be "soft" when checking !roomid:example.com because of the override.
         // Likewise, it should be "hard" when checking any other room because there's
