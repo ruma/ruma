@@ -32,9 +32,6 @@ Improvements:
   timestamp massaging by appservices as defined in [MSC4140].
 - Add `Capabilities::delayed_events` for the `m.delayed_events` capability of [MSC4140]. The
   unstable `org.matrix.msc4140.delayed_events` name is accepted when deserializing.
-- Add support for [MSC4596: Selective Ignores][MSC4596]
-
-[MSC4596]: https://github.com/matrix-org/matrix-spec-proposals/pull/4596
 
 ## 0.26.0
 
