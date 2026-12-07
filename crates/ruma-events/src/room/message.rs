@@ -812,12 +812,14 @@ pub struct CustomMessageContent {
 }
 
 #[cfg(feature = "markdown")]
+const MARKDOWN_OPTIONS: pulldown_cmark::Options =
+    pulldown_cmark::Options::ENABLE_TABLES.union(pulldown_cmark::Options::ENABLE_STRIKETHROUGH);
+
+#[cfg(feature = "markdown")]
 pub(crate) fn parse_markdown(text: &str) -> Option<String> {
-    use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
+    use pulldown_cmark::{Event, Parser, Tag, TagEnd};
 
-    const OPTIONS: Options = Options::ENABLE_TABLES.union(Options::ENABLE_STRIKETHROUGH);
-
-    let parser_events: Vec<_> = Parser::new_ext(text, OPTIONS)
+    let parser_events: Vec<_> = Parser::new_ext(text, MARKDOWN_OPTIONS)
         .map(|event| match event {
             Event::SoftBreak => Event::HardBreak,
             _ => event,
@@ -899,6 +901,182 @@ pub(crate) fn parse_markdown(text: &str) -> Option<String> {
     pulldown_cmark::html::push_html(&mut html_body, events_iter);
 
     Some(html_body)
+}
+
+/// Creates the plain text and HTML-formatted bodies of a message from the given Markdown.
+///
+/// The plain text body is the Markdown. With the `html` feature, the custom emoticons
+/// (`<img data-mx-emoticon>`) in its raw HTML are replaced with their shortcode, surrounded by
+/// colons.
+///
+/// Returns `None` if no Markdown formatting was found.
+#[cfg(feature = "markdown")]
+pub fn bodies_from_markdown(markdown: impl AsRef<str>) -> Option<(String, FormattedBody)> {
+    let markdown = markdown.as_ref();
+    let formatted = FormattedBody::markdown(markdown)?;
+
+    #[cfg(feature = "html")]
+    if let Some(body) = replace_html_emoticons_with_shortcode(markdown) {
+        return Some((body, formatted));
+    }
+
+    Some((markdown.to_owned(), formatted))
+}
+
+/// The attribute marking an `<img>` as a custom emoticon.
+#[cfg(all(feature = "markdown", feature = "html"))]
+const EMOTICON_ATTRIBUTE: &str = "data-mx-emoticon";
+
+/// Replaces the custom emoticons (`<img data-mx-emoticon>`) in the raw HTML of the given Markdown
+/// with their shortcode, surrounded by colons.
+///
+/// Returns `None` if no emoticon was replaced.
+#[cfg(all(feature = "markdown", feature = "html"))]
+fn replace_html_emoticons_with_shortcode(markdown: &str) -> Option<String> {
+    // Avoid parsing the Markdown again for the vast majority of messages.
+    let lowercase = markdown.to_ascii_lowercase();
+    if !lowercase.contains(EMOTICON_ATTRIBUTE) || !lowercase.contains("<img") {
+        return None;
+    }
+
+    let mut emoticons = find_html_emoticons(markdown);
+    emoticons.sort_by_key(|(range, _)| range.start);
+
+    let mut body = String::new();
+    let mut copied_until = 0;
+
+    for (range, shortcode) in emoticons {
+        if range.start < copied_until {
+            continue;
+        }
+
+        body.push_str(&markdown[copied_until..range.start]);
+        body.push(':');
+        body.push_str(&shortcode);
+        body.push(':');
+        copied_until = range.end;
+    }
+
+    if copied_until == 0 {
+        return None;
+    }
+
+    body.push_str(&markdown[copied_until..]);
+    Some(body)
+}
+
+/// Collects the custom emoticons in the raw HTML of the given Markdown, except in code, with their
+/// range in the Markdown and their shortcode.
+#[cfg(all(feature = "markdown", feature = "html"))]
+fn find_html_emoticons(markdown: &str) -> Vec<(std::ops::Range<usize>, String)> {
+    use std::fmt::Write;
+
+    use pulldown_cmark::{Event, Parser};
+
+    /// The start of a marker of an offset in the Markdown, in the HTML given to the parser.
+    const MARKER_START: char = '\u{E000}';
+
+    /// The end of a marker of an offset in the Markdown, in the HTML given to the parser.
+    const MARKER_END: char = '\u{E001}';
+
+    /// Collects the custom emoticons among the given nodes and their descendants, except in code.
+    ///
+    /// The ranges are found with the offsets in the markers in the text around the elements.
+    fn find_emoticons_in_nodes(
+        nodes: impl Iterator<Item = ruma_html::NodeRef>,
+    ) -> Vec<(std::ops::Range<usize>, String)> {
+        let offset = |marker: &str| marker.parse::<usize>().ok();
+        let mut emoticons = Vec::new();
+
+        for node in nodes {
+            let Some(element) = node.as_element() else {
+                continue;
+            };
+
+            if matches!(&*element.name.local, "code" | "pre") {
+                continue;
+            }
+
+            let Some(shortcode) = parse_html_emoticon_shortcode(element) else {
+                emoticons.extend(find_emoticons_in_nodes(node.children()));
+                continue;
+            };
+
+            let start = node.prev_sibling().and_then(|node| {
+                let text = node.as_text()?.borrow();
+                offset(text.strip_suffix(MARKER_END)?.rsplit_once(MARKER_START)?.1)
+            });
+            let end = node.next_sibling().and_then(|node| {
+                let text = node.as_text()?.borrow();
+                offset(text.strip_prefix(MARKER_START)?.split_once(MARKER_END)?.0)
+            });
+
+            if let (Some(start), Some(end)) = (start, end)
+                && start < end
+            {
+                emoticons.push((start..end, shortcode));
+            }
+        }
+
+        emoticons
+    }
+
+    // Only look at raw HTML, so elements in Markdown code stay untouched. A marker with the offset
+    // in the Markdown is added before each `<` and after each `>`, to find where the elements found
+    // by the HTML parser are in the Markdown.
+    //
+    // All the raw HTML is parsed at once, because inline HTML comes as one event per tag, so an
+    // element inside an HTML `<code>` element could not be detected when parsing each event alone.
+    let mut html = String::new();
+    let push_marker = |html: &mut String, offset: usize| {
+        write!(html, "{MARKER_START}{offset}{MARKER_END}")
+            .expect("writing to a String using fmt::Write can't fail");
+    };
+
+    for (event, range) in Parser::new_ext(markdown, MARKDOWN_OPTIONS).into_offset_iter() {
+        if !matches!(event, Event::Html(_) | Event::InlineHtml(_)) {
+            continue;
+        }
+
+        html.reserve(range.len());
+
+        for (i, c) in markdown[range.clone()].char_indices() {
+            if c == '<' {
+                push_marker(&mut html, range.start + i);
+            }
+            html.push(c);
+            if c == '>' {
+                push_marker(&mut html, range.start + i + 1);
+            }
+        }
+    }
+
+    find_emoticons_in_nodes(ruma_html::Html::parse(&html).children())
+}
+
+/// The shortcode of the given HTML element, if it is a custom emoticon, without surrounding colons.
+///
+/// The shortcode is taken from its `title`, or from its `alt` text if its `title` is missing or
+/// empty.
+#[cfg(all(feature = "markdown", feature = "html"))]
+fn parse_html_emoticon_shortcode(element: &ruma_html::ElementData) -> Option<String> {
+    let attrs = element.attrs.borrow();
+
+    if &*element.name.local != "img"
+        || !attrs.iter().any(|attr| &*attr.name.local == EMOTICON_ATTRIBUTE)
+    {
+        return None;
+    }
+
+    let attr = |name: &str| attrs.iter().find(|attr| &*attr.name.local == name);
+
+    let shortcode = |name: &str| {
+        // Some clients already surround the shortcode with colons.
+        let value = attr(name)?.value.trim_matches(|c: char| c == ':' || c.is_whitespace());
+        (!value.is_empty()).then(|| value.to_owned())
+    };
+
+    shortcode("title").or_else(|| shortcode("alt"))
 }
 
 /// Whether the given tag is a block HTML element.
