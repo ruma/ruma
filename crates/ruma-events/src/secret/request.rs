@@ -276,6 +276,23 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "unstable-msc3814")]
+    fn secret_request_dehydration_key_deserialization() {
+        let json = json!({
+            "name": "org.matrix.msc3814",
+            "action": "request",
+            "requesting_device_id": "XYZxyz",
+            "request_id": "this_is_a_request_id"
+        });
+
+        let content = from_json_value::<ToDeviceSecretRequestEventContent>(json).unwrap();
+        assert_eq!(content.requesting_device_id, "XYZxyz");
+        assert_eq!(content.request_id, "this_is_a_request_id");
+        assert_let!(RequestAction::Request(secret) = content.action);
+        assert_eq!(secret.name, SecretName::DehydrationKey);
+    }
+
+    #[test]
     fn secret_custom_action_serialization_roundtrip() {
         let json = json!({
             "action": "my_custom_action",
