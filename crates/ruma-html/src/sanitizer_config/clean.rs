@@ -218,7 +218,7 @@ impl SanitizerConfig {
                     if list_schemes.is_none() && spec_schemes.is_none() && compat_schemes.is_none()
                     {
                         // We don't check schemes for this attribute.
-                        return NodeAction::None;
+                        continue;
                     }
 
                     let mut allowed_schemes = list_schemes
