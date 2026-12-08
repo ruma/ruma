@@ -54,9 +54,11 @@ Improvements:
   items is logged at the debug level.
 - Add the `prev_sender` field to `StateUnsigned` and `RoomMemberUnsigned`, due to a clarification
   in the Matrix spec.
+- Add support for [MSC4596: Selective Ignores][MSC4596]
 
 [MSC4532]: https://github.com/matrix-org/matrix-spec-proposals/pull/4532
 [MSC4195]: https://github.com/matrix-org/matrix-spec-proposals/pull/4195
+[MSC4596]: https://github.com/matrix-org/matrix-spec-proposals/pull/4596
 
 ## 0.35.2
 
