@@ -5,6 +5,7 @@
 Improvements:
 
 - Add unstable support for [MSC4563] "`direct_message` push rule".
+- Add unstable support for the push rules of [MSC4075] "MatrixRTC invites and notifications".
 - `ErrorCode::DelayTooLarge` is now serialized as the stable `M_DELAY_TOO_LARGE` error code of
   [MSC4140]. The unstable `ORG.MATRIX.MSC4140_DELAY_TOO_LARGE` error code is still accepted when
   deserializing.
@@ -13,6 +14,7 @@ Improvements:
   combining marks of most scripts as part of words when matching `content.body` in push rules.
 - Add `RtcSlotId` and `OwnedRtcSlotId`, the ID of an `m.rtc.slot` event from [MSC4143].
 
+[MSC4075]: https://github.com/matrix-org/matrix-spec-proposals/pull/4075
 [MSC4143]: https://github.com/matrix-org/matrix-spec-proposals/pull/4143
 [MSC4563]: https://github.com/matrix-org/matrix-spec-proposals/pull/4563
 
