@@ -4,6 +4,8 @@ use super::{
     AddMentions, ForwardThread, MessageType, Relation, ReplacementMetadata, ReplyMetadata,
     ReplyWithinThread, RoomMessageEventContent,
 };
+#[cfg(feature = "unstable-msc4144")]
+use crate::per_message_profiles::PerMessageProfile;
 #[cfg(feature = "unstable-msc4471")]
 use crate::stream::StreamDescriptor;
 use crate::{
@@ -33,6 +35,12 @@ pub struct RoomMessageEventContentWithoutRelation {
     #[cfg(feature = "unstable-msc4471")]
     #[serde(rename = "org.matrix.msc4471.stream", skip_serializing_if = "Option::is_none")]
     pub stream: Option<StreamDescriptor>,
+    /// See [`RoomMessageEventContent::per_message_profile`].
+    ///
+    /// [`RoomMessageEventContent::per_message_profile`]: super::RoomMessageEventContent::per_message_profile
+    #[cfg(feature = "unstable-msc4144")]
+    #[serde(rename = "com.beeper.per_message_profile", skip_serializing_if = "Option::is_none")]
+    pub per_message_profile: Option<PerMessageProfile>,
 }
 
 impl RoomMessageEventContentWithoutRelation {
@@ -43,6 +51,8 @@ impl RoomMessageEventContentWithoutRelation {
             mentions: None,
             #[cfg(feature = "unstable-msc4471")]
             stream: None,
+            #[cfg(feature = "unstable-msc4144")]
+            per_message_profile: None,
         }
     }
 
@@ -104,6 +114,8 @@ impl RoomMessageEventContentWithoutRelation {
             mentions,
             #[cfg(feature = "unstable-msc4471")]
             stream,
+            #[cfg(feature = "unstable-msc4144")]
+            per_message_profile,
         } = self;
         RoomMessageEventContent {
             msgtype,
@@ -111,6 +123,8 @@ impl RoomMessageEventContentWithoutRelation {
             mentions,
             #[cfg(feature = "unstable-msc4471")]
             stream,
+            #[cfg(feature = "unstable-msc4144")]
+            per_message_profile,
         }
     }
 
@@ -253,6 +267,8 @@ impl RoomMessageEventContentWithoutRelation {
                 mentions,
                 #[cfg(feature = "unstable-msc4471")]
                 stream: self.stream.clone(),
+                #[cfg(feature = "unstable-msc4144")]
+                per_message_profile: self.per_message_profile.clone(),
             },
         });
 
@@ -290,6 +306,8 @@ impl From<RoomMessageEventContent> for RoomMessageEventContentWithoutRelation {
             mentions,
             #[cfg(feature = "unstable-msc4471")]
             stream,
+            #[cfg(feature = "unstable-msc4144")]
+            per_message_profile,
             ..
         } = value;
         Self {
@@ -297,6 +315,8 @@ impl From<RoomMessageEventContent> for RoomMessageEventContentWithoutRelation {
             mentions,
             #[cfg(feature = "unstable-msc4471")]
             stream,
+            #[cfg(feature = "unstable-msc4144")]
+            per_message_profile,
         }
     }
 }
@@ -308,6 +328,8 @@ impl From<RoomMessageEventContentWithoutRelation> for RoomMessageEventContent {
             mentions,
             #[cfg(feature = "unstable-msc4471")]
             stream,
+            #[cfg(feature = "unstable-msc4144")]
+            per_message_profile,
         } = value;
         Self {
             msgtype,
@@ -315,6 +337,8 @@ impl From<RoomMessageEventContentWithoutRelation> for RoomMessageEventContent {
             mentions,
             #[cfg(feature = "unstable-msc4471")]
             stream,
+            #[cfg(feature = "unstable-msc4144")]
+            per_message_profile,
         }
     }
 }

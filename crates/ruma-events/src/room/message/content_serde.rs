@@ -11,6 +11,8 @@ use super::{
     MessageType, RoomMessageEventContent, RoomMessageEventContentWithoutRelation,
     relation_serde::deserialize_relation,
 };
+#[cfg(feature = "unstable-msc4144")]
+use crate::per_message_profiles::PerMessageProfile;
 #[cfg(feature = "unstable-msc4471")]
 use crate::stream::StreamDescriptor;
 use crate::{Mentions, room::message::CustomMessageContent};
@@ -29,6 +31,8 @@ impl<'de> Deserialize<'de> for RoomMessageEventContent {
             mentions,
             #[cfg(feature = "unstable-msc4471")]
             stream,
+            #[cfg(feature = "unstable-msc4144")]
+            per_message_profile,
         } = from_raw_json_value(&json)?;
 
         Ok(Self {
@@ -37,6 +41,8 @@ impl<'de> Deserialize<'de> for RoomMessageEventContent {
             mentions,
             #[cfg(feature = "unstable-msc4471")]
             stream,
+            #[cfg(feature = "unstable-msc4144")]
+            per_message_profile,
         })
     }
 }
@@ -52,6 +58,8 @@ impl<'de> Deserialize<'de> for RoomMessageEventContentWithoutRelation {
             mentions,
             #[cfg(feature = "unstable-msc4471")]
             stream,
+            #[cfg(feature = "unstable-msc4144")]
+            per_message_profile,
         } = from_raw_json_value(&json)?;
 
         Ok(Self {
@@ -59,6 +67,8 @@ impl<'de> Deserialize<'de> for RoomMessageEventContentWithoutRelation {
             mentions,
             #[cfg(feature = "unstable-msc4471")]
             stream,
+            #[cfg(feature = "unstable-msc4144")]
+            per_message_profile,
         })
     }
 }
@@ -71,6 +81,9 @@ struct MentionsDeHelper {
     #[cfg(feature = "unstable-msc4471")]
     #[serde(rename = "org.matrix.msc4471.stream")]
     stream: Option<StreamDescriptor>,
+    #[cfg(feature = "unstable-msc4144")]
+    #[serde(rename = "com.beeper.per_message_profile")]
+    per_message_profile: Option<PerMessageProfile>,
 }
 
 /// Helper struct to determine the msgtype from a `serde_json::value::RawValue`
