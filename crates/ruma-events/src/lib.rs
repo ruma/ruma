@@ -176,7 +176,7 @@ pub mod media_preview_config;
 pub mod member_hints;
 pub mod message;
 #[cfg(feature = "unstable-msc4144")]
-pub mod per_message_profiles;
+pub mod per_message_profile;
 pub mod policy;
 #[cfg(feature = "unstable-msc3381")]
 pub mod poll;

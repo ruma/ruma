@@ -5,7 +5,7 @@ use super::{
     ReplyWithinThread, RoomMessageEventContent,
 };
 #[cfg(feature = "unstable-msc4144")]
-use crate::per_message_profiles::PerMessageProfile;
+use crate::per_message_profile::PerMessageProfile;
 #[cfg(feature = "unstable-msc4471")]
 use crate::stream::StreamDescriptor;
 use crate::{
@@ -35,6 +35,7 @@ pub struct RoomMessageEventContentWithoutRelation {
     #[cfg(feature = "unstable-msc4471")]
     #[serde(rename = "org.matrix.msc4471.stream", skip_serializing_if = "Option::is_none")]
     pub stream: Option<StreamDescriptor>,
+
     /// See [`RoomMessageEventContent::per_message_profile`].
     ///
     /// [`RoomMessageEventContent::per_message_profile`]: super::RoomMessageEventContent::per_message_profile

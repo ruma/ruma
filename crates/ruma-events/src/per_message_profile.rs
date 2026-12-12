@@ -8,11 +8,14 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[cfg_attr(not(ruma_unstable_exhaustive_types), non_exhaustive)]
 pub struct PerMessageProfile {
-    /// An opaque string identifying this per message profile. Clients may use it to group messages
+    /// An opaque string identifying this per-message profile. Clients may use it to group messages
     /// with the same ID like they would group messages from the same sender.
     pub id: String,
+
     /// Whether a fallback is provided for old clients.
+    #[serde(default, skip_serializing_if = "ruma_common::serde::is_default")]
     pub has_fallback: bool,
+
     /// The user profile that should be presented.
     #[serde(flatten)]
     pub profile: UserProfile,

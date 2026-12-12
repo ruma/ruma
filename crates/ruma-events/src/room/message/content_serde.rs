@@ -12,7 +12,7 @@ use super::{
     relation_serde::deserialize_relation,
 };
 #[cfg(feature = "unstable-msc4144")]
-use crate::per_message_profiles::PerMessageProfile;
+use crate::per_message_profile::PerMessageProfile;
 #[cfg(feature = "unstable-msc4471")]
 use crate::stream::StreamDescriptor;
 use crate::{Mentions, room::message::CustomMessageContent};
@@ -81,6 +81,7 @@ struct MentionsDeHelper {
     #[cfg(feature = "unstable-msc4471")]
     #[serde(rename = "org.matrix.msc4471.stream")]
     stream: Option<StreamDescriptor>,
+
     #[cfg(feature = "unstable-msc4144")]
     #[serde(rename = "com.beeper.per_message_profile")]
     per_message_profile: Option<PerMessageProfile>,

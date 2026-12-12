@@ -19,7 +19,7 @@ use tracing::warn;
 #[cfg(feature = "html")]
 use self::sanitize::remove_plain_reply_fallback;
 #[cfg(feature = "unstable-msc4144")]
-use crate::per_message_profiles::PerMessageProfile;
+use crate::per_message_profile::PerMessageProfile;
 #[cfg(feature = "unstable-msc4471")]
 use crate::stream::StreamDescriptor;
 use crate::{Mentions, PrivOwnedStr, relation::Thread};
@@ -110,6 +110,7 @@ pub struct RoomMessageEventContent {
     #[cfg(feature = "unstable-msc4471")]
     #[serde(rename = "org.matrix.msc4471.stream", skip_serializing_if = "Option::is_none")]
     pub stream: Option<StreamDescriptor>,
+
     /// The per-message profile for this message.
     ///
     /// This uses the unstable prefix defined in [MSC4144].

@@ -7,7 +7,7 @@ use ruma_macros::EventContent;
 use serde::{Deserialize, Serialize, de};
 
 #[cfg(feature = "unstable-msc4144")]
-use crate::per_message_profiles::PerMessageProfile;
+use crate::per_message_profile::PerMessageProfile;
 #[cfg(feature = "compat-encrypted-stickers")]
 use crate::room::EncryptedFile;
 use crate::room::{ImageInfo, MediaSource, message::Relation};
