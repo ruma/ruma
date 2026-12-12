@@ -18,6 +18,8 @@ use tracing::warn;
 
 #[cfg(feature = "html")]
 use self::sanitize::remove_plain_reply_fallback;
+#[cfg(feature = "unstable-msc4144")]
+use crate::per_message_profiles::PerMessageProfile;
 #[cfg(feature = "unstable-msc4471")]
 use crate::stream::StreamDescriptor;
 use crate::{Mentions, PrivOwnedStr, relation::Thread};
@@ -108,6 +110,14 @@ pub struct RoomMessageEventContent {
     #[cfg(feature = "unstable-msc4471")]
     #[serde(rename = "org.matrix.msc4471.stream", skip_serializing_if = "Option::is_none")]
     pub stream: Option<StreamDescriptor>,
+    /// The per-message profile for this message.
+    ///
+    /// This uses the unstable prefix defined in [MSC4144].
+    ///
+    /// [MSC4144]: https://github.com/matrix-org/matrix-spec-proposals/pull/4144
+    #[cfg(feature = "unstable-msc4144")]
+    #[serde(rename = "com.beeper.per_message_profile", skip_serializing_if = "Option::is_none")]
+    pub per_message_profile: Option<PerMessageProfile>,
 }
 
 impl RoomMessageEventContent {
@@ -119,6 +129,8 @@ impl RoomMessageEventContent {
             mentions: None,
             #[cfg(feature = "unstable-msc4471")]
             stream: None,
+            #[cfg(feature = "unstable-msc4144")]
+            per_message_profile: None,
         }
     }
 
@@ -276,12 +288,18 @@ impl RoomMessageEventContent {
             mentions,
             #[cfg(feature = "unstable-msc4471")]
             stream,
+            #[cfg(feature = "unstable-msc4144")]
+            per_message_profile,
         } = new_content;
         self.msgtype = msgtype;
         self.mentions = mentions;
         #[cfg(feature = "unstable-msc4471")]
         {
             self.stream = stream;
+        }
+        #[cfg(feature = "unstable-msc4144")]
+        {
+            self.per_message_profile = per_message_profile;
         }
     }
 

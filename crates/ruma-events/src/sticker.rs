@@ -6,6 +6,8 @@ use ruma_common::OwnedMxcUri;
 use ruma_macros::EventContent;
 use serde::{Deserialize, Serialize, de};
 
+#[cfg(feature = "unstable-msc4144")]
+use crate::per_message_profiles::PerMessageProfile;
 #[cfg(feature = "compat-encrypted-stickers")]
 use crate::room::EncryptedFile;
 use crate::room::{ImageInfo, MediaSource, message::Relation};
@@ -103,16 +105,39 @@ pub struct StickerEventContent {
         deserialize_with = "crate::room::message::relation_serde::deserialize_relation"
     )]
     pub relates_to: Option<Relation<StickerEventContentWithoutRelation>>,
+
+    /// The per-message profile for this sticker message.
+    ///
+    /// This uses the unstable prefix defined in [MSC4144].
+    ///
+    /// [MSC4144]: https://github.com/matrix-org/matrix-spec-proposals/pull/4144
+    #[cfg(feature = "unstable-msc4144")]
+    #[serde(rename = "com.beeper.per_message_profile", skip_serializing_if = "Option::is_none")]
+    pub per_message_profile: Option<PerMessageProfile>,
 }
 
 impl StickerEventContent {
     /// Creates a new `StickerEventContent` with the given body, image info and URL.
     pub fn new(body: String, info: ImageInfo, url: OwnedMxcUri) -> Self {
-        Self { body, info, source: StickerMediaSource::Plain(url.clone()), relates_to: None }
+        Self {
+            body,
+            info,
+            source: StickerMediaSource::Plain(url.clone()),
+            relates_to: None,
+            #[cfg(feature = "unstable-msc4144")]
+            per_message_profile: None,
+        }
     }
 
     /// Creates a new `StickerEventContent` with the given body, image info, URL, and media source.
     pub fn with_source(body: String, info: ImageInfo, source: StickerMediaSource) -> Self {
-        Self { body, info, source, relates_to: None }
+        Self {
+            body,
+            info,
+            source,
+            relates_to: None,
+            #[cfg(feature = "unstable-msc4144")]
+            per_message_profile: None,
+        }
     }
 }
