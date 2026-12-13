@@ -21,9 +21,11 @@ Improvements:
   unstable endpoint naming convention.
 - The `thirdparty::bind_callback` endpoint (`/_matrix/federation/v1/3pid/onbind`) now uses the
   `POST` HTTP method instead of `PUT`, due to a clarification in the spec.
+- Add unstable support for [MSC4322] "Simple Media Self-Redaction".
 
 [MSC4195]: https://github.com/matrix-org/matrix-spec-proposals/pull/4195
 [MSC4532]: https://github.com/matrix-org/matrix-spec-proposals/pull/4532
+[MSC4322]: https://github.com/matrix-org/matrix-spec-proposals/pull/4322
 
 ## 0.16.1
 
