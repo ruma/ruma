@@ -17,9 +17,12 @@ Improvements:
 - Add unstable support for the `m.rtc.slot` state event from [MSC4143], behind the
   `unstable-msc4143` cargo feature.
 - Add `SecretName::DehydrationKey` from [MSC3814], behind the `unstable-msc3814` cargo feature.
+- Add unstable support for the `m.bot.command_description` state event and the `m.bot.command`
+  content block from [MSC4391], behind the `unstable-msc4391` cargo feature.
 
 [MSC4143]: https://github.com/matrix-org/matrix-spec-proposals/pull/4143
 [MSC3814]: https://github.com/matrix-org/matrix-spec-proposals/pull/3814
+[MSC4391]: https://github.com/matrix-org/matrix-spec-proposals/pull/4391
 
 ## 0.36.0
 
