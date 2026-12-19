@@ -20,7 +20,7 @@ pub struct PerMessageProfile {
 
     /// The display name for the per-message profile.
     ///
-    /// If omitted, null or is an empty string, the displayname from the member event should be
+    /// If omitted, the displayname from the member event should be
     /// used instead.
     #[serde(
         default,
@@ -57,7 +57,7 @@ pub enum AvatarSource {
     /// The encryption info of the encrypted avatar.
     Encrypted(Box<EncryptedFile>),
 
-    /// Unsets the avatar of the per-message profile.
+    /// Unsets the avatar from the member event.
     Unset,
 }
 
