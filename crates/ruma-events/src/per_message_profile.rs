@@ -2,11 +2,7 @@
 //!
 //! [MSC4144]: https://github.com/matrix-org/matrix-spec-proposals/pull/4144
 use ruma_common::OwnedMxcUri;
-use serde::{
-    Deserialize, Serialize,
-    de::{self, IntoDeserializer},
-    ser::SerializeStruct,
-};
+use serde::{Deserialize, Serialize, de, ser::SerializeStruct};
 
 use crate::room::EncryptedFile;
 
@@ -99,7 +95,7 @@ impl<'de> Deserialize<'de> for AvatarSource {
     {
         #[derive(Deserialize)]
         struct AvatarSourceJsonRepr {
-            avatar_url: Option<String>,
+            avatar_url: Option<OwnedMxcUri>,
             avatar_file: Option<Box<EncryptedFile>>,
         }
 
@@ -112,12 +108,10 @@ impl<'de> Deserialize<'de> for AvatarSource {
                 Ok(AvatarSource::Encrypted(avatar_file))
             }
             AvatarSourceJsonRepr { avatar_url: Some(avatar_url), .. } => {
-                if avatar_url.is_empty() {
+                if avatar_url.as_str().is_empty() {
                     Ok(AvatarSource::Unset)
                 } else {
-                    Ok(AvatarSource::Plain(OwnedMxcUri::deserialize(
-                        avatar_url.into_deserializer(),
-                    )?))
+                    Ok(AvatarSource::Plain(avatar_url))
                 }
             }
         }
