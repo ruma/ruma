@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+Bug fixes:
+
+- Change `MembershipData::expires_ts` to no longer internally use `std::time::SystemTime` for
+  timestamp arithmetic; this removes a panicking code path that could previously be reached on
+  specific target platforms
+
 Improvements:
 
 - Add `room::message::bodies_from_markdown()` to create the plain text and HTML-formatted bodies
