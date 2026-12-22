@@ -100,8 +100,7 @@ pub fn verify_event(
     object: &CanonicalJsonObject,
     rules: &RoomVersionRules,
 ) -> Result<Verified, VerificationError> {
-    let hashes = object.get_as_required_object("hashes", "hashes")?;
-    let hash = hashes.get_as_required_string("sha256", "hashes.sha256")?;
+    let hash = event_content_hash(object)?;
     let signature_map = object.get_as_required_object("signatures", "signatures")?;
 
     let servers_to_check = required_server_signatures_to_verify_event(object, &rules.signatures)?;
@@ -119,15 +118,27 @@ pub fn verify_event(
         )?;
     }
 
-    let calculated_hash = content_hash(object)?;
-
-    if let Ok(hash) = Base64::<Standard>::parse(hash)
-        && hash.as_bytes() == calculated_hash.as_bytes()
-    {
+    if content_hash_matches(object, hash)? {
         return Ok(Verified::All);
     }
 
     Ok(Verified::Signatures)
+}
+
+/// The base64-encoded content hash in the `hashes` field of the given event.
+fn event_content_hash(object: &CanonicalJsonObject) -> Result<&str, JsonError> {
+    let hashes = object.get_as_required_object("hashes", "hashes")?;
+
+    Ok(hashes.get_as_required_string("sha256", "hashes.sha256")?)
+}
+
+/// Whether the given base64-encoded content hash matches the content of the given event.
+fn content_hash_matches(object: &CanonicalJsonObject, hash: &str) -> Result<bool, JsonError> {
+    let calculated_hash = content_hash(object)?;
+    let matches = Base64::parse(hash)
+        .is_ok_and(|hash: Base64<Standard>| hash.as_bytes() == calculated_hash.as_bytes());
+
+    Ok(matches)
 }
 
 /// Verify that the given event has a valid signature from the given policy server.
@@ -410,7 +421,8 @@ where
 /// Applies the rules for [validating signatures on received events] for populating the list:
 ///
 /// - Add the server of the `sender`, except if it's an invite event that results from a third-party
-///   invite.
+///   invite. Before room version 11, the exception doesn't apply if the content hash doesn't match,
+///   because the redacted event that is used instead is a regular invite.
 /// - For room versions 1 and 2, add the server of the `event_id`.
 /// - For room versions that support restricted join rules, if it's a join event with a
 ///   `join_authorised_via_users_server`, add the server of that user.
@@ -422,7 +434,7 @@ pub fn required_server_signatures_to_verify_event(
 ) -> Result<BTreeSet<OwnedServerName>, VerificationError> {
     let mut servers_to_check = BTreeSet::new();
 
-    if !is_invite_via_third_party_id(object)? {
+    if !is_exempt_from_sender_server_signature(object, rules)? {
         let sender = object.get_as_required_string("sender", "sender")?;
         let user_id = <&UserId>::try_from(sender).map_err(|source| {
             VerificationError::ParseIdentifier { identifier_type: "user ID", source }
@@ -468,6 +480,31 @@ pub fn required_server_signatures_to_verify_event(
     }
 
     Ok(servers_to_check)
+}
+
+/// Whether the given event doesn't need the signature of the server of its `sender`, because it is
+/// an `m.room.member` invite that results from a third-party invite.
+///
+/// When the content hash doesn't match, the redacted event is used instead, which is a regular
+/// invite if the redaction algorithm removes the `third_party_invite` field.
+fn is_exempt_from_sender_server_signature(
+    object: &CanonicalJsonObject,
+    rules: &SignaturesRules,
+) -> Result<bool, JsonError> {
+    if !is_invite_via_third_party_id(object)? {
+        return Ok(false);
+    }
+
+    if !rules.check_sender_server_of_redacted_third_party_invite {
+        return Ok(true);
+    }
+
+    // `verify_event()` refuses a content hash that can't be compared, so keep the exemption.
+    let exempt = event_content_hash(object)
+        .and_then(|hash| content_hash_matches(object, hash))
+        .unwrap_or(true);
+
+    Ok(exempt)
 }
 
 /// Whether the given event is an `m.room.member` invite that was created as the result of a
