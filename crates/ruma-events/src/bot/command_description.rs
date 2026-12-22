@@ -1,13 +1,11 @@
-//! Types for in-room bot commands ([MSC4391]).
+//! Types for the `m.bot.command_description` event ([MSC4391]).
 //!
 //! [MSC4391]: https://github.com/matrix-org/matrix-spec-proposals/pull/4391
-
-use std::collections::BTreeMap;
 
 use js_int::Int;
 use ruma_common::serde::StringEnum;
 use ruma_macros::EventContent;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, Serializer, ser::SerializeStruct};
 use serde_json::Value as JsonValue;
 
 use crate::{PrivOwnedStr, message::TextContentBlock};
@@ -47,7 +45,8 @@ impl BotCommandDescriptionEventContent {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[cfg_attr(not(ruma_unstable_exhaustive_types), non_exhaustive)]
 pub struct BotCommandParameter {
-    /// The key of the argument in a [`BotCommandInvocation`].
+    /// The key of the argument in a
+    /// [`BotCommandInvocation`](super::command::BotCommandInvocation).
     pub key: String,
 
     /// The type of the argument.
@@ -57,6 +56,12 @@ pub struct BotCommandParameter {
     #[serde(default, skip_serializing_if = "ruma_common::serde::is_default")]
     pub optional: bool,
 
+    /// The value that clients should pre-fill for the argument.
+    ///
+    /// It should match the `schema`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub static_default_value: Option<JsonValue>,
+
     /// A description of the parameter.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub description: Option<BotCommandText>,
@@ -65,7 +70,7 @@ pub struct BotCommandParameter {
 impl BotCommandParameter {
     /// Creates a new required `BotCommandParameter`.
     pub fn new(key: String, schema: BotCommandSchema) -> Self {
-        Self { key, schema, optional: false, description: None }
+        Self { key, schema, optional: false, static_default_value: None, description: None }
     }
 }
 
@@ -91,32 +96,107 @@ impl BotCommandText {
 #[non_exhaustive]
 pub enum BotCommandSchema {
     /// A value of a primitive type.
-    Primitive {
-        /// The type of the value.
-        #[serde(rename = "type")]
-        kind: BotCommandPrimitiveType,
-    },
+    Primitive(BotCommandPrimitiveSchema),
 
     /// A fixed value.
-    Literal {
-        /// The type of the value.
-        literal_type: BotCommandPrimitiveType,
-
-        /// The value.
-        value: BotCommandLiteralValue,
-    },
+    Literal(BotCommandLiteralSchema),
 
     /// A value matching any of the variants.
-    Union {
-        /// The accepted types.
-        variants: Vec<BotCommandSchema>,
-    },
+    Union(BotCommandUnionSchema),
 
     /// An array of values.
-    Array {
-        /// The type of the items.
-        items: Box<BotCommandSchema>,
-    },
+    Array(BotCommandArraySchema),
+}
+
+/// The schema of a value of a primitive type.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[cfg_attr(not(ruma_unstable_exhaustive_types), non_exhaustive)]
+pub struct BotCommandPrimitiveSchema {
+    /// The type of the value.
+    #[serde(rename = "type")]
+    pub primitive_type: BotCommandPrimitiveType,
+}
+
+impl BotCommandPrimitiveSchema {
+    /// Creates a new `BotCommandPrimitiveSchema`.
+    pub fn new(primitive_type: BotCommandPrimitiveType) -> Self {
+        Self { primitive_type }
+    }
+}
+
+/// The schema of a fixed value.
+///
+/// The `literal_type` is inferred from the `value` during serialization, and ignored during
+/// deserialization.
+#[derive(Clone, Debug, Deserialize)]
+#[cfg_attr(not(ruma_unstable_exhaustive_types), non_exhaustive)]
+pub struct BotCommandLiteralSchema {
+    /// The value.
+    pub value: BotCommandLiteralValue,
+
+    /// The label to use for the value in UI elements.
+    pub label: Option<String>,
+}
+
+impl BotCommandLiteralSchema {
+    /// Creates a new `BotCommandLiteralSchema` without a label.
+    pub fn new(value: BotCommandLiteralValue) -> Self {
+        Self { value, label: None }
+    }
+}
+
+impl Serialize for BotCommandLiteralSchema {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        let Self { value, label } = self;
+
+        let literal_type = match value {
+            BotCommandLiteralValue::Boolean(_) => BotCommandPrimitiveType::Boolean,
+            BotCommandLiteralValue::Integer(_) => BotCommandPrimitiveType::Integer,
+            BotCommandLiteralValue::String(_) => BotCommandPrimitiveType::String,
+        };
+
+        let len = 2 + usize::from(label.is_some());
+        let mut state = serializer.serialize_struct("BotCommandLiteralSchema", len)?;
+        state.serialize_field("literal_type", &literal_type)?;
+        state.serialize_field("value", value)?;
+        if let Some(label) = label {
+            state.serialize_field("label", label)?;
+        }
+        state.end()
+    }
+}
+
+/// The schema of a value matching any of several schemas.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[cfg_attr(not(ruma_unstable_exhaustive_types), non_exhaustive)]
+pub struct BotCommandUnionSchema {
+    /// The accepted schemas.
+    pub variants: Vec<BotCommandSchema>,
+}
+
+impl BotCommandUnionSchema {
+    /// Creates a new `BotCommandUnionSchema`.
+    pub fn new(variants: Vec<BotCommandSchema>) -> Self {
+        Self { variants }
+    }
+}
+
+/// The schema of an array of values.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[cfg_attr(not(ruma_unstable_exhaustive_types), non_exhaustive)]
+pub struct BotCommandArraySchema {
+    /// The schema of the items.
+    pub items: Box<BotCommandSchema>,
+}
+
+impl BotCommandArraySchema {
+    /// Creates a new `BotCommandArraySchema`.
+    pub fn new(items: BotCommandSchema) -> Self {
+        Self { items: Box::new(items) }
+    }
 }
 
 /// A primitive type of a bot command argument.
@@ -153,7 +233,7 @@ pub enum BotCommandPrimitiveType {
     _Custom(PrivOwnedStr),
 }
 
-/// The value of a [`BotCommandSchema::Literal`].
+/// The value of a [`BotCommandLiteralSchema`].
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(untagged)]
 #[allow(clippy::exhaustive_enums)]
@@ -168,31 +248,12 @@ pub enum BotCommandLiteralValue {
     String(String),
 }
 
-/// The `m.bot.command` content block, invoking a bot command.
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[cfg_attr(not(ruma_unstable_exhaustive_types), non_exhaustive)]
-pub struct BotCommandInvocation {
-    /// The name of the command.
-    pub command: String,
-
-    /// The arguments, by parameter key.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub arguments: BTreeMap<String, JsonValue>,
-}
-
-impl BotCommandInvocation {
-    /// Creates a new `BotCommandInvocation`.
-    pub fn new(command: String, arguments: BTreeMap<String, JsonValue>) -> Self {
-        Self { command, arguments }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use serde_json::{from_value as from_json_value, json, to_value as to_json_value};
     use strass::assert_let;
 
-    use super::{BotCommandDescriptionEventContent, BotCommandInvocation};
+    use super::BotCommandDescriptionEventContent;
     use crate::{AnyStateEvent, StateEvent};
 
     #[test]
@@ -219,9 +280,10 @@ mod tests {
                         "schema_type": "union",
                         "variants": [
                             { "schema_type": "literal", "literal_type": "string", "value": "soft" },
-                            { "schema_type": "literal", "literal_type": "integer", "value": 2 },
+                            { "schema_type": "literal", "literal_type": "integer", "value": 2, "label": "Hard" },
                         ],
                     },
+                    "static_default_value": "soft",
                 },
             ],
             "description": { "m.text": [{ "body": "Ban a user" }] },
@@ -248,19 +310,5 @@ mod tests {
                 from_json_value::<AnyStateEvent>(json)
         );
         assert_eq!(event.content.command, "ping");
-    }
-
-    #[test]
-    fn invocation_round_trip() {
-        let json = json!({
-            "command": "ban",
-            "arguments": {
-                "target_room": { "type": "room_id", "room_id": "!room:example.org" },
-                "target_users": ["@alice:example.org"],
-            },
-        });
-
-        let invocation = from_json_value::<BotCommandInvocation>(json.clone()).unwrap();
-        assert_eq!(to_json_value(&invocation).unwrap(), json);
     }
 }

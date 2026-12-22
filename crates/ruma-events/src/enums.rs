@@ -246,7 +246,7 @@ event_enum! {
         "io.element.functional_members" => super::member_hints,
         #[cfg(feature = "unstable-msc4391")]
         #[ruma_enum(alias = "m.bot.command_description")]
-        "org.matrix.msc4391.command_description" => super::bot_command,
+        "org.matrix.msc4391.command_description" => super::bot::command_description,
     }
 
     /// Any to-device event.
