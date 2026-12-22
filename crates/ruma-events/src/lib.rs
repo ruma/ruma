@@ -146,6 +146,8 @@ pub mod audio;
 pub mod beacon;
 #[cfg(feature = "unstable-msc3489")]
 pub mod beacon_info;
+#[cfg(feature = "unstable-msc4391")]
+pub mod bot;
 pub mod call;
 pub mod direct;
 #[cfg(feature = "unstable-msc4359")]
