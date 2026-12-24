@@ -18,8 +18,14 @@ pub struct FlattenedJson {
 
 impl FlattenedJson {
     /// Create a `FlattenedJson` from `Raw`.
-    pub fn from_raw<T>(raw: &Raw<T>) -> Self {
-        Self::from_value(to_json_value(raw).unwrap())
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the given raw JSON value can not be converted to
+    /// [`serde_json::Value`], for instance if it has too many levels of nesting
+    /// or contains strings with unpaired escaped UTF-16 surrogates.
+    pub fn from_raw<T>(raw: &Raw<T>) -> serde_json::Result<Self> {
+        to_json_value(raw).map(Self::from_value)
     }
 
     pub(crate) fn from_value(v: JsonValue) -> Self {
