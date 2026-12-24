@@ -19,7 +19,7 @@ use std::hash::{Hash, Hasher};
 use indexmap::{Equivalent, IndexSet};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
-use tracing::instrument;
+use tracing::{instrument, warn};
 
 use crate::{
     OwnedRoomId, OwnedUserId, PrivOwnedStr,
@@ -316,6 +316,9 @@ impl Ruleset {
 
     /// Get the first push rule that applies to this event, if any.
     ///
+    /// If the event can't be flattened (see [`FlattenedJson::from_raw`]),
+    /// this function emits a warn-level tracing event and returns `None`.
+    ///
     /// # Arguments
     ///
     /// * `event` - The raw JSON of a room message event.
@@ -326,7 +329,10 @@ impl Ruleset {
         event: &Raw<T>,
         context: &PushConditionRoomCtx,
     ) -> Option<AnyPushRuleRef<'_>> {
-        let event = FlattenedJson::from_raw(event);
+        let Ok(event) = FlattenedJson::from_raw(event) else {
+            warn!("event could not be flattened");
+            return None;
+        };
 
         if event.get_str("sender").is_some_and(|sender| sender == context.user_id) {
             // no need to look at the rules if the event was by the user themselves
