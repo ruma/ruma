@@ -13,6 +13,9 @@ Improvements:
 - Add the `compat-push-unicode-word-boundaries` cargo feature, which treats the letters, digits and
   combining marks of most scripts as part of words when matching `content.body` in push rules.
 - Add `RtcSlotId` and `OwnedRtcSlotId`, the ID of an `m.rtc.slot` event from [MSC4143].
+- Add `SignaturesRules::check_sender_server_of_redacted_third_party_invite` and
+  `SignaturesRules::V11`, to require the signature of the server of the `sender` of an invite that
+  results from a third-party invite when its content hash doesn't match, before room version 11.
 
 [MSC4075]: https://github.com/matrix-org/matrix-spec-proposals/pull/4075
 [MSC4143]: https://github.com/matrix-org/matrix-spec-proposals/pull/4143

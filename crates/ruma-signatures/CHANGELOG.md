@@ -6,6 +6,10 @@ Bug fixes:
 
 - The size check in `content_hash` and `reference_hash` now uses the same
   65536-byte limit as the Matrix specification, instead of 65535 bytes.
+- Before room version 11, `required_server_signatures_to_verify_event()` and `verify_event()`
+  require the signature of the server of the `sender` of an invite that results from a third-party
+  invite if its content hash doesn't match, because the redacted event that is used instead is a
+  regular invite.
 
 ## 0.23.0
 

@@ -2,8 +2,10 @@ use std::collections::BTreeMap;
 
 use assert_matches::assert_matches;
 use ruma_common::{
-    CanonicalJsonValue, ServerSigningKeyId, SigningKeyAlgorithm, owned_server_name,
-    room_version_rules::{RoomVersionRules, SignaturesRules},
+    CanonicalJsonObject, CanonicalJsonValue, ServerSigningKeyId, SigningKeyAlgorithm,
+    canonical_json::CanonicalJsonFieldError,
+    owned_server_name,
+    room_version_rules::{RedactionRules, RoomVersionRules, SignaturesRules},
     serde::Base64,
 };
 use ruma_events::room::policy::RoomPolicyEventContent;
@@ -15,8 +17,9 @@ use super::{
     verify_canonical_json_bytes, verify_event,
 };
 use crate::{
-    Ed25519KeyPair, Ed25519VerificationError, KeyPair, PublicKeyMap, PublicKeySet,
-    VerificationError, Verified, sign_json, verify_policy_server_signature,
+    Ed25519KeyPair, Ed25519VerificationError, JsonError, KeyPair, MAX_PDU_BYTES, PublicKeyMap,
+    PublicKeySet, VerificationError, Verified, sign_event, sign_json,
+    verify_policy_server_signature,
 };
 
 fn generate_key_pair(name: &str) -> Ed25519KeyPair {
@@ -69,7 +72,7 @@ fn verify_event_does_not_check_signatures_invite_via_third_party_id() {
                 },
                 "depth": 3,
                 "hashes": {
-                    "sha256": "5jM4wQpv6lnBo7CLIghJuHdW+s2CMBJPUOGOC89ncos"
+                    "sha256": "JVnMuH5tZtHIArcZ1eqFJJjhzBSZtQ+xF+9S82X0s24"
                 },
                 "origin": "domain",
                 "origin_server_ts": 1000000,
@@ -91,7 +94,123 @@ fn verify_event_does_not_check_signatures_invite_via_third_party_id() {
     let public_key_map = BTreeMap::new();
     let verification = verify_event(&public_key_map, &signed_event, &RoomVersionRules::V6).unwrap();
 
+    assert_eq!(verification, Verified::All);
+}
+
+#[test]
+fn verify_event_check_signatures_for_sender_of_invite_via_third_party_id_with_hash_mismatch() {
+    let key_pair = generate_key_pair("1");
+    let unsigned_event = invite_via_third_party_id("5jM4wQpv6lnBo7CLIghJuHdW+s2CMBJPUOGOC89ncos");
+    let public_keys = BTreeMap::new();
+
+    // Before room version 11, the redacted event is a regular invite.
+    let verification_result = verify_event(&public_keys, &unsigned_event, &RoomVersionRules::V6);
+
+    assert_let!(Err(VerificationError::NoSignaturesForEntity(entity)) = verification_result);
+    assert_eq!(entity, "domain-sender");
+
+    // Since room version 11, the redacted event is still an invite via third-party ID.
+    let verification = verify_event(&public_keys, &unsigned_event, &RoomVersionRules::V11).unwrap();
+
     assert_eq!(verification, Verified::Signatures);
+
+    let redaction_rules = &RoomVersionRules::V6.redaction;
+    let signed_event = with_signature(unsigned_event, "domain-sender", &key_pair, redaction_rules);
+    let public_keys = public_keys_for("domain-sender", &key_pair);
+    let verification = verify_event(&public_keys, &signed_event, &RoomVersionRules::V6).unwrap();
+
+    assert_eq!(verification, Verified::Signatures);
+}
+
+#[test]
+fn verify_event_checks_event_id_before_content_hash_of_invite_via_third_party_id() {
+    let too_large_event = serde_json::from_value(json!({
+        "auth_events": [],
+        "content": {
+            "membership": "invite",
+            "third_party_invite": {
+                "display_name": "a".repeat(MAX_PDU_BYTES),
+            },
+        },
+        "depth": 3,
+        "hashes": {
+            "sha256": "5jM4wQpv6lnBo7CLIghJuHdW+s2CMBJPUOGOC89ncos"
+        },
+        "origin": "domain",
+        "origin_server_ts": 1_000_000,
+        "prev_events": [],
+        "room_id": "!x:domain",
+        "sender": "@name:domain-sender",
+        "signatures": {},
+        "state_key": "@name:domain-target-user",
+        "type": "m.room.member",
+    }))
+    .unwrap();
+
+    let public_keys = BTreeMap::new();
+    let verification_result = verify_event(&public_keys, &too_large_event, &RoomVersionRules::V1);
+
+    assert_let!(
+        Err(VerificationError::Json(JsonError::Field(CanonicalJsonFieldError::Missing { path }))) =
+            verification_result
+    );
+
+    assert_eq!(path, "event_id");
+}
+
+/// An `m.room.member` invite that results from a third-party invite.
+///
+/// The hash of its content is `LpLnyd1JRNfArcBqC6M/XoHQ4/Nhz7juX5XoB6p+f4o`.
+fn invite_via_third_party_id(content_hash: &str) -> CanonicalJsonObject {
+    serde_json::from_value(json!({
+        "event_id": "$event_id:domain-event",
+        "auth_events": [
+            "$room_create",
+            "$power_levels",
+            "$sender_room_member",
+        ],
+        "content": {
+            "membership": "invite",
+            "third_party_invite": {},
+        },
+        "depth": 3,
+        "hashes": {
+            "sha256": content_hash,
+        },
+        "origin": "domain",
+        "origin_server_ts": 1_000_000,
+        "prev_events": [
+            "$another_message",
+        ],
+        "room_id": "!x:domain",
+        "sender": "@name:domain-sender",
+        "signatures": {},
+        "state_key": "@name:domain-target-user",
+        "type": "m.room.member",
+        "unsigned": {
+            "age_ts": 1_000_000,
+        }
+    }))
+    .unwrap()
+}
+
+fn with_signature(
+    mut object: CanonicalJsonObject,
+    name: &str,
+    pair: &Ed25519KeyPair,
+    rules: &RedactionRules,
+) -> CanonicalJsonObject {
+    sign_event(name, pair, &mut object, rules).unwrap();
+
+    object
+}
+
+fn public_keys_for(name: &str, pair: &Ed25519KeyPair) -> PublicKeyMap {
+    let mut public_keys = BTreeMap::new();
+
+    add_key_to_map(&mut public_keys, name, pair);
+
+    public_keys
 }
 
 #[test]
@@ -514,35 +633,7 @@ fn required_server_signatures_to_verify_event_message() {
 
 #[test]
 fn required_server_signatures_to_verify_event_invite_via_third_party() {
-    let message_event_json = json!({
-        "event_id": "$event_id:domain-event",
-        "auth_events": [
-            "$room_create",
-            "$power_levels",
-            "$sender_room_member",
-        ],
-        "content": {
-            "membership": "invite",
-            "third_party_invite": {},
-        },
-        "depth": 3,
-        "hashes": {
-            "sha256": "5jM4wQpv6lnBo7CLIghJuHdW+s2CMBJPUOGOC89ncos"
-        },
-        "origin": "domain",
-        "origin_server_ts": 1_000_000,
-        "prev_events": [
-            "$another_message",
-        ],
-        "room_id": "!x:domain",
-        "sender": "@name:domain-sender",
-        "state_key": "@name:domain-target-user",
-        "type": "m.room.member",
-        "unsigned": {
-            "age_ts": 1_000_000,
-        }
-    });
-    let object = serde_json::from_value(message_event_json).unwrap();
+    let object = invite_via_third_party_id("LpLnyd1JRNfArcBqC6M/XoHQ4/Nhz7juX5XoB6p+f4o");
 
     // Check for room v1.
     let servers =
@@ -554,6 +645,45 @@ fn required_server_signatures_to_verify_event_invite_via_third_party() {
     let servers =
         required_server_signatures_to_verify_event(&object, &SignaturesRules::V3).unwrap();
     assert_eq!(servers.len(), 0);
+}
+
+#[test]
+fn required_server_signatures_to_verify_event_invite_via_third_party_with_hash_mismatch() {
+    // The redacted event is used instead, which is a regular invite before room version 11.
+    let object = invite_via_third_party_id("5jM4wQpv6lnBo7CLIghJuHdW+s2CMBJPUOGOC89ncos");
+    let servers =
+        required_server_signatures_to_verify_event(&object, &SignaturesRules::V1).unwrap();
+
+    assert_eq!(servers.len(), 2);
+    assert!(servers.contains("domain-event"));
+    assert!(servers.contains("domain-sender"));
+
+    let servers =
+        required_server_signatures_to_verify_event(&object, &SignaturesRules::V3).unwrap();
+
+    assert_eq!(servers.len(), 1);
+    assert!(servers.contains("domain-sender"));
+
+    let servers =
+        required_server_signatures_to_verify_event(&object, &SignaturesRules::V11).unwrap();
+
+    assert_eq!(servers.len(), 0);
+}
+
+#[test]
+fn required_server_signatures_to_verify_event_invite_via_third_party_without_content_hash() {
+    // `verify_event()` refuses an event without a content hash, so the exemption is kept.
+    let object = without_field(invite_via_third_party_id(""), "hashes");
+    let servers =
+        required_server_signatures_to_verify_event(&object, &SignaturesRules::V3).unwrap();
+
+    assert_eq!(servers.len(), 0);
+}
+
+fn without_field(mut object: CanonicalJsonObject, field: &str) -> CanonicalJsonObject {
+    object.remove(field);
+
+    object
 }
 
 #[test]

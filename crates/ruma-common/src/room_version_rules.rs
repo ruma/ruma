@@ -135,6 +135,7 @@ impl RoomVersionRules {
     pub const V11: Self = Self {
         authorization: AuthorizationRules::V11,
         redaction: RedactionRules::V11,
+        signatures: SignaturesRules::V11,
         ..Self::V10
     };
 
@@ -583,18 +584,34 @@ pub struct SignaturesRules {
     ///
     /// [spec]: https://spec.matrix.org/v1.19/rooms/v8/#authorisation-rules
     pub check_join_authorised_via_users_server: bool,
+
+    /// Whether to check the server of the `sender` of an `m.room.member` invite that results from
+    /// a third-party invite when its content hash doesn't match, disabled since room version 11.
+    ///
+    /// Such an event is replaced by its redacted form, which is a regular invite before room
+    /// version 11 because the redaction algorithm removes the `third_party_invite` field ([spec]).
+    ///
+    /// [spec]: https://spec.matrix.org/v1.19/rooms/v11/#redactions
+    pub check_sender_server_of_redacted_third_party_invite: bool,
 }
 
 impl SignaturesRules {
     /// Signatures verification rules as introduced in room version 1.
-    pub const V1: Self =
-        Self { check_event_id_server: true, check_join_authorised_via_users_server: false };
+    pub const V1: Self = Self {
+        check_event_id_server: true,
+        check_join_authorised_via_users_server: false,
+        check_sender_server_of_redacted_third_party_invite: true,
+    };
 
     /// Signatures verification rules with tweaks introduced in room version 3.
     pub const V3: Self = Self { check_event_id_server: false, ..Self::V1 };
 
     /// Signatures verification rules with tweaks introduced in room version 8.
     pub const V8: Self = Self { check_join_authorised_via_users_server: true, ..Self::V3 };
+
+    /// Signatures verification rules with tweaks introduced in room version 11.
+    pub const V11: Self =
+        Self { check_sender_server_of_redacted_third_party_invite: false, ..Self::V8 };
 }
 
 /// The tweaks for verifying the event format for a room version.
