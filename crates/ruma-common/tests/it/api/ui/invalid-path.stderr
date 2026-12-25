@@ -12,6 +12,9 @@ error[E0080]: evaluation panicked: path contains invalid (non-ascii or whitespac
 note: inside `SinglePath::new`
   --> src/api/path_builder.rs
    |
+   | impl SinglePath {
+   |     /// Construct a new `SinglePath` for the given path.
+   |     pub const fn new(path: &'static str) -> Self {
    |         check_path_is_valid(path);
    |         ^^^^^^^^^^^^^^^^^^^^^^^^^
 note: inside `path_builder::check_path_is_valid`
@@ -45,6 +48,10 @@ error[E0080]: evaluation panicked: path contains invalid (non-ascii or whitespac
 note: inside `VersionHistory::new`
   --> src/api/path_builder.rs
    |
+   | impl VersionHistory {
+...
+   |     pub const fn new(
+...
    |             check_path_is_valid(version_path.1);
    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 note: inside `path_builder::check_path_is_valid`
@@ -77,6 +84,9 @@ error[E0080]: evaluation panicked: path contains invalid (non-ascii or whitespac
 note: inside `SinglePath::new`
   --> src/api/path_builder.rs
    |
+   | impl SinglePath {
+   |     /// Construct a new `SinglePath` for the given path.
+   |     pub const fn new(path: &'static str) -> Self {
    |         check_path_is_valid(path);
    |         ^^^^^^^^^^^^^^^^^^^^^^^^^
 note: inside `path_builder::check_path_is_valid`
@@ -110,6 +120,10 @@ error[E0080]: evaluation panicked: path contains invalid (non-ascii or whitespac
 note: inside `VersionHistory::new`
   --> src/api/path_builder.rs
    |
+   | impl VersionHistory {
+...
+   |     pub const fn new(
+...
    |             check_path_is_valid(version_path.1);
    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 note: inside `path_builder::check_path_is_valid`
@@ -142,6 +156,10 @@ error[E0080]: evaluation panicked: endpoint paths syntax has changed and segment
 note: inside `SinglePath::new`
   --> src/api/path_builder.rs
    |
+   | impl SinglePath {
+   |     /// Construct a new `SinglePath` for the given path.
+   |     pub const fn new(path: &'static str) -> Self {
+...
    |             extract_endpoint_path_segment_variable(segment);
    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 note: inside `extract_endpoint_path_segment_variable`
@@ -175,6 +193,10 @@ error[E0080]: evaluation panicked: endpoint paths syntax has changed and segment
 note: inside `VersionHistory::new`
   --> src/api/path_builder.rs
    |
+   | impl VersionHistory {
+...
+   |     pub const fn new(
+...
    |             check_path_args_equal(ref_path, version_path.1);
    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 note: inside `VersionHistory::new::check_path_args_equal`
@@ -212,6 +234,10 @@ error[E0080]: evaluation panicked: endpoint path segment variable braces mismatc
 note: inside `SinglePath::new`
   --> src/api/path_builder.rs
    |
+   | impl SinglePath {
+   |     /// Construct a new `SinglePath` for the given path.
+   |     pub const fn new(path: &'static str) -> Self {
+...
    |             extract_endpoint_path_segment_variable(segment);
    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 note: inside `extract_endpoint_path_segment_variable`
@@ -244,6 +270,10 @@ error[E0080]: evaluation panicked: endpoint path segment variable braces mismatc
 note: inside `VersionHistory::new`
    --> src/api/path_builder.rs
     |
+    | impl VersionHistory {
+...
+    |     pub const fn new(
+...
     |             check_path_args_equal(ref_path, version_path.1);
     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 note: inside `VersionHistory::new::check_path_args_equal`
@@ -280,6 +310,10 @@ error[E0080]: evaluation panicked: endpoint path segment variable braces mismatc
 note: inside `SinglePath::new`
    --> src/api/path_builder.rs
     |
+    | impl SinglePath {
+    |     /// Construct a new `SinglePath` for the given path.
+    |     pub const fn new(path: &'static str) -> Self {
+...
     |             extract_endpoint_path_segment_variable(segment);
     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 note: inside `extract_endpoint_path_segment_variable`
@@ -313,6 +347,10 @@ error[E0080]: evaluation panicked: endpoint path segment variable braces mismatc
 note: inside `VersionHistory::new`
    --> src/api/path_builder.rs
     |
+    | impl VersionHistory {
+...
+    |     pub const fn new(
+...
     |             check_path_args_equal(ref_path, version_path.1);
     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 note: inside `VersionHistory::new::check_path_args_equal`
