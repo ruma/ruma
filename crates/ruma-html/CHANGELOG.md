@@ -8,6 +8,9 @@ Bug fixes:
   only the first attribute of each element was checked for an allowed URI
   scheme, so not all of them were sanitized. This didn't affect `MatrixElement`,
   where the URI schemes are validated again.
+- Check that the `bg_color` and `color` fields of `SpanData` are valid
+  hexadecimal color codes in the format `#XXXXXX`, according to the Matrix
+  specification. Note that this is not checked when the HTML is sanitized.
 
 Improvements:
 

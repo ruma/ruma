@@ -584,9 +584,19 @@ impl CodeData {
 #[non_exhaustive]
 pub struct SpanData {
     /// `data-mx-bg-color`, the background color of the text.
+    ///
+    /// If this is set, this is an hexadecimal color code in the format `#XXXXXX`.
+    ///
+    /// If validating the hexadecimal color code fails, the attribute will be in the `attrs` list
+    /// of `MatrixElementData`.
     pub bg_color: Option<StrTendril>,
 
     /// `data-mx-color`, the foreground color of the text.
+    ///
+    /// If this is set, this is an hexadecimal color code in the format `#XXXXXX`.
+    ///
+    /// If validating the hexadecimal color code fails, the attribute will be in the `attrs` list
+    /// of `MatrixElementData`.
     pub color: Option<StrTendril>,
 
     /// `data-mx-spoiler`, a Matrix [spoiler message].
@@ -645,10 +655,12 @@ impl SpanData {
             }
 
             match attr.name.local.as_bytes() {
-                b"data-mx-bg-color" => {
+                b"data-mx-bg-color" if is_valid_hexadecimal_color(attr.value.as_bytes()) => {
                     data.bg_color = Some(attr.value.clone());
                 }
-                b"data-mx-color" => data.color = Some(attr.value.clone()),
+                b"data-mx-color" if is_valid_hexadecimal_color(attr.value.as_bytes()) => {
+                    data.color = Some(attr.value.clone());
+                }
                 b"data-mx-spoiler" => {
                     data.spoiler = Some(attr.value.clone());
                 }
@@ -667,6 +679,15 @@ impl SpanData {
 
         (data, remaining_attrs)
     }
+}
+
+/// Check whether the given bytes slice matches a valid hexadecimal color in the format `#XXXXXX`.
+fn is_valid_hexadecimal_color(s: &[u8]) -> bool {
+    if s.len() != 7 {
+        return false;
+    }
+
+    s[0] == b'#' && s[1..].iter().all(|b| b.is_ascii_hexdigit())
 }
 
 /// The supported data of a `<img>` HTML element.
