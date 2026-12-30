@@ -33,7 +33,7 @@ impl EmoteMessageEventContent {
     /// plain-text emote.
     #[cfg(feature = "markdown")]
     pub fn markdown(body: impl AsRef<str> + Into<String>) -> Self {
-        if let Some(formatted) = FormattedBody::markdown(&body) {
+        if let Some((body, formatted)) = super::bodies_from_markdown(&body) {
             Self::html(body, formatted.body)
         } else {
             Self::plain(body)

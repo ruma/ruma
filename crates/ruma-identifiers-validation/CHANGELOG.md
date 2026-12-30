@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+Improvements:
+
+- Add `rtc_slot_id::validate()`.
+
 ## 0.14.1
 
 Improvements:

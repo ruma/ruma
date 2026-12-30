@@ -2,16 +2,28 @@
 
 ## Unreleased
 
+Breaking changes:
+
+- `FlattenedJson::from_raw` now returns a `serde_json::Result<Self>` instead of `Self`
+  - It will return an error in the rare case that the syntactically-validated JSON input can't be
+    converted to `serde_json::Value` (previously it would panic on such inputs)
+
 Improvements:
 
 - Add unstable support for [MSC4563] "`direct_message` push rule".
+- Add unstable support for the push rules of [MSC4075] "MatrixRTC invites and notifications".
 - `ErrorCode::DelayTooLarge` is now serialized as the stable `M_DELAY_TOO_LARGE` error code of
   [MSC4140]. The unstable `ORG.MATRIX.MSC4140_DELAY_TOO_LARGE` error code is still accepted when
   deserializing.
 - Add `FeatureFlag::Msc4140Stable`, the stable feature flag for [MSC4140].
 - Add the `compat-push-unicode-word-boundaries` cargo feature, which treats the letters, digits and
   combining marks of most scripts as part of words when matching `content.body` in push rules.
+- Add `RtcSlotId` and `OwnedRtcSlotId`, the ID of an `m.rtc.slot` event from [MSC4143].
+- `Ruleset::get_match` will now record a tracing warning and return `None` in case the event
+  can't be flattened, instead of panicking
 
+[MSC4075]: https://github.com/matrix-org/matrix-spec-proposals/pull/4075
+[MSC4143]: https://github.com/matrix-org/matrix-spec-proposals/pull/4143
 [MSC4563]: https://github.com/matrix-org/matrix-spec-proposals/pull/4563
 
 ## 0.21.0

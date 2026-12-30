@@ -139,6 +139,15 @@ pub enum SecretName {
     #[ruma_enum(rename = "m.megolm_backup.v1")]
     RecoveryKey,
 
+    /// Dehydration key (org.matrix.msc3814).
+    ///
+    /// This uses the unstable string defined in [MSC3814].
+    ///
+    /// [MSC3814]: https://github.com/matrix-org/matrix-spec-proposals/pull/3814
+    #[cfg(feature = "unstable-msc3814")]
+    #[ruma_enum(rename = "org.matrix.msc3814")]
+    DehydrationKey,
+
     #[doc(hidden)]
     _Custom(PrivOwnedStr),
 }
@@ -268,6 +277,23 @@ mod tests {
         assert_eq!(content.request_id, "this_is_a_request_id");
         assert_let!(RequestAction::Request(secret) = content.action);
         assert_eq!(secret.name, SecretName::RecoveryKey);
+    }
+
+    #[test]
+    #[cfg(feature = "unstable-msc3814")]
+    fn secret_request_dehydration_key_deserialization() {
+        let json = json!({
+            "name": "org.matrix.msc3814",
+            "action": "request",
+            "requesting_device_id": "XYZxyz",
+            "request_id": "this_is_a_request_id"
+        });
+
+        let content = from_json_value::<ToDeviceSecretRequestEventContent>(json).unwrap();
+        assert_eq!(content.requesting_device_id, "XYZxyz");
+        assert_eq!(content.request_id, "this_is_a_request_id");
+        assert_let!(RequestAction::Request(secret) = content.action);
+        assert_eq!(secret.name, SecretName::DehydrationKey);
     }
 
     #[test]

@@ -16,6 +16,10 @@ note: inside `VersionHistory::new`
    |
   ::: src/api/path_builder.rs
    |
+   | impl VersionHistory {
+...
+   |     pub const fn new(
+...
    |             panic!("no endpoint paths supplied")
    |             ------------------------------------ in this macro invocation
 
@@ -40,6 +44,10 @@ error[E0080]: evaluation panicked: counts of endpoint path segment variables do 
 note: inside `VersionHistory::new`
   --> src/api/path_builder.rs
    |
+   | impl VersionHistory {
+...
+   |     pub const fn new(
+...
    |             check_path_args_equal(ref_path, version_path.1);
    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 note: inside `VersionHistory::new::check_path_args_equal`
@@ -73,6 +81,10 @@ error[E0080]: evaluation panicked: names of endpoint path segment variables do n
 note: inside `VersionHistory::new`
   --> src/api/path_builder.rs
    |
+   | impl VersionHistory {
+...
+   |     pub const fn new(
+...
    |             check_path_args_equal(ref_path, version_path.1);
    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 note: inside `VersionHistory::new::check_path_args_equal`
@@ -109,6 +121,10 @@ note: inside `VersionHistory::new`
    |
   ::: src/api/path_builder.rs
    |
+   | impl VersionHistory {
+...
+   |     pub const fn new(
+...
    |                 panic!("defined deprecated version while no stable path exists")
    |                 ---------------------------------------------------------------- in this macro invocation
 
@@ -136,6 +152,10 @@ note: inside `VersionHistory::new`
    |
   ::: src/api/path_builder.rs
    |
+   | impl VersionHistory {
+...
+   |     pub const fn new(
+...
    |                     panic!("deprecated version is equal to latest stable path version")
    |                     ------------------------------------------------------------------- in this macro invocation
 
@@ -163,6 +183,10 @@ note: inside `VersionHistory::new`
    |
   ::: src/api/path_builder.rs
    |
+   | impl VersionHistory {
+...
+   |     pub const fn new(
+...
    |                 panic!("defined removed version while no deprecated version exists")
    |                 -------------------------------------------------------------------- in this macro invocation
 
@@ -190,6 +214,10 @@ note: inside `VersionHistory::new`
     |
    ::: src/api/path_builder.rs
     |
+    | impl VersionHistory {
+...
+    |     pub const fn new(
+...
     |                     panic!("removed version is equal to deprecated version")
     |                     -------------------------------------------------------- in this macro invocation
 
@@ -217,6 +245,10 @@ note: inside `VersionHistory::new`
     |
    ::: src/api/path_builder.rs
     |
+    | impl VersionHistory {
+...
+    |     pub const fn new(
+...
     |                         panic!("duplicate matrix version in stable paths")
     |                         -------------------------------------------------- in this macro invocation
 
@@ -244,6 +276,10 @@ note: inside `VersionHistory::new`
     |
    ::: src/api/path_builder.rs
     |
+    | impl VersionHistory {
+...
+    |     pub const fn new(
+...
     |                         panic!("stable paths are not in ascending order")
     |                         ------------------------------------------------- in this macro invocation
 

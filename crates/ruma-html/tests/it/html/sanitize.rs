@@ -159,7 +159,7 @@ fn strict_mode_img_remove_scheme() {
     let html = Html::parse(
         "\
         <p>Look at that picture:</p>\
-        <img src=\"https://notareal.hs/abcdef\">\
+        <img alt=\"A beautiful picture\" src=\"https://notareal.hs/abcdef\">\
         ",
     );
     html.sanitize_with(&config);
@@ -172,7 +172,7 @@ fn strict_mode_link_remove_scheme() {
     let config = SanitizerConfig::strict();
     let html = Html::parse(
         "\
-        <p>Go see <a href=\"file://local/file.html\">my local website</a></p>\
+        <p>Go see <a class=\"link\" href=\"file://local/file.html\">my local website</a></p>\
         ",
     );
     html.sanitize_with(&config);
@@ -190,8 +190,8 @@ fn compat_mode_link_remove_scheme() {
     let config = SanitizerConfig::strict();
     let html = Html::parse(
         "\
-        <p>Join <a href=\"matrix:r/myroom:notareal.hs\">my room</a></p>\
-        <p>To talk about <a href=\"https://mycat.org\">my cat</a></p>\
+        <p>Join <a class=\"matrix-link\" href=\"matrix:r/myroom:notareal.hs\">my room</a></p>\
+        <p>To talk about <a class=\"purring-link\" href=\"https://mycat.org\">my cat</a></p>\
         ",
     );
     html.sanitize_with(&config);

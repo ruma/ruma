@@ -150,8 +150,9 @@ impl MembershipData<'_> {
             MembershipData::Legacy(data) => data.expires,
             MembershipData::Session(data) => data.expires,
         };
-        let ev_created_ts = self.created_ts().or(origin_server_ts)?.to_system_time();
-        ev_created_ts.and_then(|t| MilliSecondsSinceUnixEpoch::from_system_time(t + expires))
+        let ev_created_ts = self.created_ts().or(origin_server_ts)?;
+        let expires_ts = ev_created_ts.get().checked_add(expires.as_millis().try_into().ok()?)?;
+        Some(MilliSecondsSinceUnixEpoch(expires_ts))
     }
 }
 

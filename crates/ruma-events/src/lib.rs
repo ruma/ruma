@@ -146,6 +146,8 @@ pub mod audio;
 pub mod beacon;
 #[cfg(feature = "unstable-msc3489")]
 pub mod beacon_info;
+#[cfg(feature = "unstable-msc4391")]
+pub mod bot;
 pub mod call;
 pub mod direct;
 #[cfg(feature = "unstable-msc4359")]
@@ -175,6 +177,8 @@ pub mod media_preview_config;
 #[cfg(feature = "unstable-msc4171")]
 pub mod member_hints;
 pub mod message;
+#[cfg(feature = "unstable-msc4144")]
+pub mod per_message_profile;
 pub mod policy;
 #[cfg(feature = "unstable-msc3381")]
 pub mod poll;
@@ -188,7 +192,7 @@ pub mod room;
 pub mod room_key;
 pub mod room_key_bundle;
 pub mod room_key_request;
-#[cfg(feature = "unstable-msc4310")]
+#[cfg(any(feature = "unstable-msc4143", feature = "unstable-msc4310"))]
 pub mod rtc;
 pub mod secret;
 pub mod secret_storage;

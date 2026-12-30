@@ -19,7 +19,7 @@ use std::hash::{Hash, Hasher};
 use indexmap::{Equivalent, IndexSet};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
-use tracing::instrument;
+use tracing::{instrument, warn};
 
 use crate::{
     OwnedRoomId, OwnedUserId, PrivOwnedStr,
@@ -316,6 +316,9 @@ impl Ruleset {
 
     /// Get the first push rule that applies to this event, if any.
     ///
+    /// If the event can't be flattened (see [`FlattenedJson::from_raw`]),
+    /// this function emits a warn-level tracing event and returns `None`.
+    ///
     /// # Arguments
     ///
     /// * `event` - The raw JSON of a room message event.
@@ -326,7 +329,10 @@ impl Ruleset {
         event: &Raw<T>,
         context: &PushConditionRoomCtx,
     ) -> Option<AnyPushRuleRef<'_>> {
-        let event = FlattenedJson::from_raw(event);
+        let Ok(event) = FlattenedJson::from_raw(event) else {
+            warn!("event could not be flattened");
+            return None;
+        };
 
         if event.get_str("sender").is_some_and(|sender| sender == context.user_id) {
             // no need to look at the rules if the event was by the user themselves
@@ -1521,6 +1527,56 @@ mod tests {
         assert_eq!(rule_id, ".m.rule.room_one_to_one");
 
         assert_matches!(iter.next(), None);
+    }
+
+    #[cfg(feature = "unstable-msc4075")]
+    #[apply(test!)]
+    async fn default_ruleset_applies_rtc_invite() {
+        let set = Ruleset::server_default(user_id!("@jj:server.name"));
+
+        let user_invite = serde_json::from_str::<Raw<JsonValue>>(
+            r#"{
+                "type": "org.matrix.msc4075.rtc.notification",
+                "sender": "@rantanplan:server.name",
+                "content": {
+                    "m.mentions": {
+                        "user_ids": ["@jj:server.name"]
+                    }
+                }
+            }"#,
+        )
+        .unwrap();
+        assert_matches!(
+            set.get_actions(&user_invite, &CONTEXT_PUBLIC_ROOM).await,
+            [Action::Notify, Action::SetTweak(Tweak::Sound(sound))] if sound.as_str() == "ring"
+        );
+
+        let room_invite = serde_json::from_str::<Raw<JsonValue>>(
+            r#"{
+                "type": "org.matrix.msc4075.rtc.notification",
+                "sender": "@rantanplan:server.name",
+                "content": {
+                    "m.mentions": {
+                        "room": true
+                    }
+                }
+            }"#,
+        )
+        .unwrap();
+        assert_matches!(
+            set.get_actions(&room_invite, &CONTEXT_PUBLIC_ROOM).await,
+            [Action::Notify, Action::SetTweak(Tweak::Sound(sound))] if sound.as_str() == "ring"
+        );
+
+        let unmentioned_invite = serde_json::from_str::<Raw<JsonValue>>(
+            r#"{
+                "type": "org.matrix.msc4075.rtc.notification",
+                "sender": "@rantanplan:server.name",
+                "content": {}
+            }"#,
+        )
+        .unwrap();
+        assert_matches!(set.get_actions(&unmentioned_invite, &CONTEXT_PUBLIC_ROOM).await, []);
     }
 
     #[cfg(feature = "unstable-msc4563")]

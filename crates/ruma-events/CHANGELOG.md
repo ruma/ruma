@@ -2,14 +2,36 @@
 
 ## Unreleased
 
+Bug fixes:
+
+- Change `MembershipData::expires_ts` to no longer internally use `std::time::SystemTime` for
+  timestamp arithmetic; this removes a panicking code path that could previously be reached on
+  specific target platforms
+
 Improvements:
 
+- Add `room::message::bodies_from_markdown()` to create the plain text and HTML-formatted bodies
+  of a message from Markdown. With the `html` feature, it replaces the custom emoticons
+  (`<img data-mx-emoticon>`) of the plain text body with their shortcode, taken from their `title`,
+  or from their `alt` text if their `title` is missing or empty, and surrounded by colons. The
+  formatted body keeps the images. `TextMessageEventContent::markdown()`,
+  `EmoteMessageEventContent::markdown()` and `NoticeMessageEventContent::markdown()` use it.
 - Remove support for the unstable `com.famedly.marked_unread` room account data and the
   `unstable-msc2867` cargo feature. The stable `m.marked_unread` event should be used instead.
 - Add `membership` to unsigned data and an `unsigned_membership()` accessor to timeline event
   enums, according to Matrix 1.11.
+- Add unstable support for the `m.rtc.slot` state event from [MSC4143], behind the
+  `unstable-msc4143` cargo feature.
+- Add `SecretName::DehydrationKey` from [MSC3814], behind the `unstable-msc3814` cargo feature.
+- Add unstable support for per message profiles, according to [MSC4144], behind the
+  `unstable-msc4144` cargo feature.
+- Add unstable support for the `m.bot.command_description` state event and the `m.bot.command`
+  content block from [MSC4391], behind the `unstable-msc4391` cargo feature.
 - Add support for [MSC4596: Selective Ignores][MSC4596]
 
+[MSC4143]: https://github.com/matrix-org/matrix-spec-proposals/pull/4143
+[MSC3814]: https://github.com/matrix-org/matrix-spec-proposals/pull/3814
+[MSC4391]: https://github.com/matrix-org/matrix-spec-proposals/pull/4391
 [MSC4596]: https://github.com/matrix-org/matrix-spec-proposals/pull/4596
 
 ## 0.36.0
