@@ -27,10 +27,12 @@ Improvements:
   `unstable-msc4144` cargo feature.
 - Add unstable support for the `m.bot.command_description` state event and the `m.bot.command`
   content block from [MSC4391], behind the `unstable-msc4391` cargo feature.
+- Add support for [MSC4596: Selective Ignores][MSC4596]
 
 [MSC4143]: https://github.com/matrix-org/matrix-spec-proposals/pull/4143
 [MSC3814]: https://github.com/matrix-org/matrix-spec-proposals/pull/3814
 [MSC4391]: https://github.com/matrix-org/matrix-spec-proposals/pull/4391
+[MSC4596]: https://github.com/matrix-org/matrix-spec-proposals/pull/4596
 
 ## 0.36.0
 
