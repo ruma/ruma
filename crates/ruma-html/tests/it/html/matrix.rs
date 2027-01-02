@@ -59,7 +59,7 @@ fn span_attributes() {
     let raw_html = "\
         <span \
             data-mx-color=\"#00ff00\" \
-            data-mx-bg-color=\"#ff0000\" \
+            data-mx-bg-color=\"#FF0000\" \
             data-mx-spoiler \
             data-mx-spoiler=\"This is a spoiler\"\
             data-msc4286-external-payment-details=\"foo\"\
@@ -76,7 +76,7 @@ fn span_attributes() {
     assert_let!(MatrixElement::Span(span) = span_element.element);
 
     assert_eq!(span.color.unwrap().as_ref(), "#00ff00");
-    assert_eq!(span.bg_color.unwrap().as_ref(), "#ff0000");
+    assert_eq!(span.bg_color.unwrap().as_ref(), "#FF0000");
     // Uses the first spoiler attribute, the second is dropped.
     assert!(span.spoiler.unwrap().is_empty());
 
@@ -89,6 +89,76 @@ fn span_attributes() {
     // "data-msc4286-external-payment-details" should remain in the attributes
     #[cfg(not(feature = "unstable-msc4286"))]
     assert_eq!(span_element.attrs.len(), 1);
+}
+
+#[test]
+fn span_invalid_colors() {
+    // Hexadecimal color codes that are not 6 characters long are not valid according to the Matrix
+    // spec.
+    let raw_html = "\
+        <span \
+            data-mx-color=\"#00f\" \
+            data-mx-bg-color=\"#ff0\" \
+        >\
+            Hidden and colored\
+        </span>\
+    ";
+    let html = Html::parse(raw_html);
+    let mut html_children = html.children();
+
+    let span_node = html_children.next().unwrap();
+    let span_element = span_node.as_element().unwrap().to_matrix();
+
+    assert_let!(MatrixElement::Span(span) = span_element.element);
+
+    assert_matches!(span.color, None);
+    assert_matches!(span.bg_color, None);
+    // The attributes are still on the element.
+    assert_eq!(span_element.attrs.len(), 2);
+
+    // Non-hexadecimal colors are not valid according to the Matrix spec.
+    let raw_html = "\
+        <span \
+            data-mx-color=\"crimson\" \
+            data-mx-bg-color=\"magenta\" \
+        >\
+            Hidden and colored\
+        </span>\
+    ";
+    let html = Html::parse(raw_html);
+    let mut html_children = html.children();
+
+    let span_node = html_children.next().unwrap();
+    let span_element = span_node.as_element().unwrap().to_matrix();
+
+    assert_let!(MatrixElement::Span(span) = span_element.element);
+
+    assert_matches!(span.color, None);
+    assert_matches!(span.bg_color, None);
+    // The attributes are still on the element.
+    assert_eq!(span_element.attrs.len(), 2);
+
+    // These colors are just invalid.
+    let raw_html = "\
+        <span \
+            data-mx-color=\"#00ZZ00\" \
+            data-mx-bg-color=\"# AA 00\" \
+        >\
+            Hidden and colored\
+        </span>\
+    ";
+    let html = Html::parse(raw_html);
+    let mut html_children = html.children();
+
+    let span_node = html_children.next().unwrap();
+    let span_element = span_node.as_element().unwrap().to_matrix();
+
+    assert_let!(MatrixElement::Span(span) = span_element.element);
+
+    assert_matches!(span.color, None);
+    assert_matches!(span.bg_color, None);
+    // The attributes are still on the element.
+    assert_eq!(span_element.attrs.len(), 2);
 }
 
 #[test]
